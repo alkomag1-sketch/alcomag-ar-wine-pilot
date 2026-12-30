@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Бірка для друку — Alcomag AR Wine Pilot</title>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #120d10;
+      --paper: #f6f1ea;
+      --gold: #c9a45c;
+      --ruby: #8b1e3f;
+      --ink: #22151a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--paper);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(201, 164, 92, 0.35);
+      border-radius: 18px;
+      padding: 10px 14px;
+      max-width: 900px;
+    }
+    .qr-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 320px;
+    }
+    .qr-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 164, 92, 0.45);
+      background: #1a1115;
+      color: var(--paper);
+      font-size: 13px;
+      outline: none;
+    }
+    .qr-input::placeholder { color: #a7968e; }
+    .btn {
+      background: var(--ruby);
+      color: #fff;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn.secondary {
+      background: transparent;
+      color: var(--paper);
+    }
+    .hint {
+      font-size: 13px;
+      color: #d6c8b6;
+      max-width: 760px;
+      text-align: center;
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+    .sheet {
+      background: #fff;
+      color: var(--ink);
+      width: 210mm;
+      height: 297mm;
+      padding: 14mm 14mm 12mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .sheet-header {
+      text-align: center;
+      border-bottom: 1px solid #d7c7b2;
+      padding-bottom: 5mm;
+      width: 100%;
+    }
+    .sheet-header h1 {
+      margin: 0;
+      font-size: 15.5pt;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+    }
+    .sheet-header p {
+      margin: 2.5mm 0 0;
+      font-size: 9pt;
+      color: #5b484f;
+    }
+    .tags-row {
+      display: flex;
+      gap: 18mm;
+      justify-content: center;
+      align-items: flex-start;
+      margin: 6mm 0 4mm;
+    }
+    .neck-tag {
+      width: 65mm;
+      height: 142mm;
+      border: 0.5mm dashed #6e5a60;
+      border-radius: 5mm;
+      background: #140e11;
+      padding: 4mm 3.5mm 3.5mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .neck-hole {
+      width: 38mm;
+      height: 38mm;
+      border-radius: 50%;
+      background: #fff;
+      border: 0.45mm dashed #6e5a60;
+      margin-bottom: 3.5mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 6.5pt;
+      color: #6e5a60;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .neck-cut-slit {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 4mm;
+      border-left: 0.4mm dashed #c9a45c;
+    }
+    .neck-tag img {
+      width: 58mm;
+      height: auto;
+      display: block;
+      border-radius: 1.5mm;
+    }
+    .neck-meta {
+      margin-top: 2mm;
+      font-size: 6.6pt;
+      color: #e8dcc8;
+      letter-spacing: 0.05em;
+      text-align: center;
+    }
+
+    /* QR launch card on A4 sheet */
+    .qr-launch-card {
+      width: 100%;
+      border: 0.45mm solid #c9a45c;
+      border-radius: 4mm;
+      background: #faf6f0;
+      padding: 5mm 6mm;
+      display: flex;
+      align-items: center;
+      gap: 6mm;
+    }
+    .qr-box {
+      width: 36mm;
+      height: 36mm;
+      min-width: 36mm;
+      background: #fff;
+      border: 0.4mm solid #d7c7b2;
+      border-radius: 2mm;
+      padding: 2mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .qr-placeholder {
+      font-size: 7pt;
+      color: #7c6870;
+      text-align: center;
+      line-height: 1.3;
+    }
+    .qr-copy {
+      flex: 1;
+      text-align: left;
+    }
+    .qr-copy h2 {
+      margin: 0 0 2mm;
+      font-size: 11.5pt;
+      color: var(--ruby);
+      letter-spacing: 0.02em;
+    }
+    .qr-steps {
+      margin: 0 0 2.5mm;
+      padding-left: 4.5mm;
+      font-size: 8.8pt;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .qr-url {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 7.4pt;
+      color: #4f3d44;
+      word-break: break-all;
+      background: #f0e8dc;
+      padding: 1.5mm 2.5mm;
+      border-radius: 1.5mm;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .sheet-footer {
+      border-top: 1px solid #d7c7b2;
+      padding-top: 3.5mm;
+      width: 100%;
+      font-size: 8pt;
+      color: #5b484f;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Fullscreen marker mode for phone-to-monitor testing */
+    body.screen-mode {
+      padding: 0;
+      background: #ffffff;
+      justify-content: center;
+    }
+    body.screen-mode .hint,
+    body.screen-mode .sheet { display: none; }
+    body.screen-mode .toolbar {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      background: rgba(20, 14, 17, 0.88);
+      z-index: 10;
+    }
+    #screen-marker {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      padding: 28px;
+    }
+    body.screen-mode #screen-marker { display: flex; }
+    #screen-marker img {
+      max-height: 90vh;
+      max-width: 90vw;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.25);
+      border: 1px solid #d7c7b2;
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: #fff; padding: 0; }
+      .toolbar, .hint, #screen-marker { display: none !important; }
+      .sheet { box-shadow: none; border-radius: 0; margin: 0; width: 210mm; height: 297mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="qr-input-group">
+      <input
+        class="qr-input"
+        id="qr-url-input"
+        type="url"
+        placeholder="HTTPS-посилання для QR (напр. https://...pages.dev/)"
+      />
+      <button class="btn secondary" id="update-qr-btn">Оновити QR</button>
+    </div>
+    <button class="btn" onclick="window.print()">Друкувати A4 (100%)</button>
+    <button class="btn secondary" id="toggle-screen">Показати маркер на екран</button>
+    <a class="btn secondary" href="./?demo=1">← До 3D Прев'ю</a>
+  </div>
+
+  <p class="hint">
+    Друкуйте в масштабі <strong>100%</strong> на матовому щільному папері/картоні (200–300 г/м²),
+    щоб уникнути відблисків під світлом у торговому залі. Для миттєвого тесту без принтера натисніть
+    <strong>«Показати маркер на екран»</strong> або вставте своє HTTPS-посилання у поле зверху та оновіть QR.
+  </p>
+
+  <main class="sheet">
+    <header class="sheet-header">
+      <h1>ALCOMAG · AR-некхенгер (пілот «Вино 700+ грн»)</h1>
+      <p>Chateau Pontet Barrail Medoc Cru Bourgeois (0.75 л, 749 ₴) · Розмір бірки: 65 × 142 мм · Отвір: Ø 38 мм</p>
+    </header>
+
+    <section class="tags-row">
+      <div class="neck-tag">
+        <div class="neck-cut-slit"></div>
+        <div class="neck-hole">Ø 38 мм<br />вирізати</div>
+        <img src="./marker.png" alt="AR маркер Chateau Pontet Barrail" />
+        <div class="neck-meta">Арт. 3760131601848 · alcomag.ua</div>
+      </div>
+
+      <div class="neck-tag">
+        <div class="neck-cut-slit"></div>
+        <div class="neck-hole">Ø 38 мм<br />вирізати</div>
+        <img src="./marker.png" alt="AR маркер Chateau Pontet Barrail" />
+        <div class="neck-meta">Арт. 3760131601848 · alcomag.ua</div>
+      </div>
+    </section>
+
+    <section class="qr-launch-card" aria-label="QR для запуску WebAR">
+      <div class="qr-box" id="qr-container">
+        <div class="qr-placeholder">Вставте HTTPS<br />у поле зверху<br />та натисніть<br />«Оновити QR»</div>
+      </div>
+      <div class="qr-copy">
+        <h2>Як перевірити 3D-профіль смаку на папері</h2>
+        <ol class="qr-steps">
+          <li>Скануйте <strong>QR-код</strong> камерою смартфона (Safari або Chrome, без додатків).</li>
+          <li>Натисніть <strong>«Дозволити камеру»</strong>.</li>
+          <li>Наведіть камеру на <strong>будь-яку бірку вище</strong> — поруч з'явиться 3D-профіль смаку і кнопка переходу на <strong>alcomag.ua</strong>.</li>
+        </ol>
+        <div class="qr-url" id="qr-url-label">Очікує HTTPS-посилання (напр. GitHub Pages / Cloudflare Pages / Vercel)</div>
+      </div>
+    </section>
+
+    <footer class="sheet-footer">
+      <span>Рекомендована подача: 18 °C · Стейк, шашлик, гриль</span>
+      <span>Масштаб друку: 100% (без «Fit to Page»)</span>
+    </footer>
+  </main>
+
+  <div id="screen-marker">
+    <img src="./marker.png" alt="AR маркер на екрані" />
+  </div>
+
+  <script>
+    const DEFAULT_AR_URL = "";
+
+    const qrInput = document.getElementById("qr-url-input");
+    const updateQrBtn = document.getElementById("update-qr-btn");
+    const qrContainer = document.getElementById("qr-container");
+    const qrUrlLabel = document.getElementById("qr-url-label");
+    const toggleScreenBtn = document.getElementById("toggle-screen");
+
+    function renderQr(rawUrl) {
+      const url = (rawUrl || "").trim();
+      if (!url) {
+        qrContainer.innerHTML = '<div class="qr-placeholder">Вставте HTTPS<br />у поле зверху<br />та натисніть<br />«Оновити QR»</div>';
+        qrUrlLabel.textContent = "Очікує HTTPS-посилання (напр. GitHub Pages / Cloudflare Pages / Vercel)";
+        return;
+      }
+      qrInput.value = url;
+      qrUrlLabel.textContent = url;
+      if (typeof window.qrcode === "function") {
+        const qr = window.qrcode(0, "M");
+        qr.addData(url);
+        qr.make();
+        qrContainer.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+      } else {
+        qrContainer.innerHTML = '<div class="qr-placeholder">QR-бібліотека<br />не завантажилась</div>';
+      }
+    }
+
+    function detectInitialUrl() {
+      const qp = new URLSearchParams(window.location.search).get("url");
+      if (qp) return qp;
+      if (DEFAULT_AR_URL) return DEFAULT_AR_URL;
+      if (window.location.protocol === "https:") {
+        return new URL("./", window.location.href).href;
+      }
+      return "";
+    }
+
+    updateQrBtn.addEventListener("click", () => renderQr(qrInput.value));
+    qrInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") renderQr(qrInput.value);
+    });
+
+    toggleScreenBtn.addEventListener("click", () => {
+      const on = document.body.classList.toggle("screen-mode");
+      toggleScreenBtn.textContent = on ? "Повернути макет A4" : "Показати маркер на екран";
+    });
+
+    renderQr(detectInitialUrl());
+  </script>
+</body>
+</html>
