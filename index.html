@@ -258,13 +258,55 @@
       gap: 9px;
     }
 
+    .hud-top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Clean Screen mode for Reels / TikTok screen recording */
+    body.clean-mode .hud-top,
+    body.clean-mode .hud-bottom,
+    body.clean-mode .demo-caption {
+      display: none !important;
+    }
+
+    .clean-exit-btn {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: 12px;
+      z-index: 25;
+      display: none;
+      background: rgba(24, 28, 36, 0.56);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      color: #fff;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      opacity: 0.25;
+      transition: opacity 0.2s ease;
+    }
+    .clean-exit-btn:hover,
+    .clean-exit-btn:active {
+      opacity: 0.85;
+    }
+    body.clean-mode .clean-exit-btn {
+      display: inline-flex;
+      align-items: center;
+    }
+
     @media (max-width: 600px) {
       .glass-pill { font-size: 11px; padding: 6px 11px; }
       #status-pill { display: none; }
-      .mode-btn { font-size: 11px; padding: 6px 11px; }
+      .mode-btn { font-size: 11px; padding: 6px 10px; }
+      .hud-top-actions { gap: 6px; }
       .demo-caption { display: none !important; }
       .cta-primary { font-size: 14.5px; padding: 12px 16px; }
-      .btn-glass { font-size: 12.5px; padding: 8px 10px; }
+      .btn-glass { font-size: 11.5px; padding: 8px 8px; }
     }
   </style>
 
@@ -287,8 +329,13 @@
       <span>ALCOMAG · AR</span>
     </div>
     <div class="glass-pill" id="status-pill">Ініціалізація...</div>
-    <button class="mode-btn" id="mode-switch">Прев'ю</button>
+    <div class="hud-top-actions">
+      <button class="mode-btn" id="side-toggle">Виїзд: Праворуч</button>
+      <button class="mode-btn" id="mode-switch">Прев'ю</button>
+    </div>
   </header>
+
+  <button class="clean-exit-btn" id="clean-exit-btn" aria-label="Показати меню">Меню</button>
 
   <div class="demo-caption" id="demo-caption" style="display:none;">
     Торкніться скляної картки або кнопки нижче, щоб перемкнути: Профіль смаку ↔ 3D Пляшка
@@ -300,6 +347,7 @@
     </a>
     <div class="controls-row">
       <button class="btn-glass" id="toggle-slide">3D Пляшка</button>
+      <button class="btn-glass" id="clean-mode-btn">Чистий екран</button>
       <a class="btn-glass" href="./printable_neck_tag.html">Бірка для друку</a>
     </div>
   </footer>
@@ -350,12 +398,16 @@
 
     const params = new URLSearchParams(window.location.search);
     const isDemo = params.get("demo") === "1";
+    let slideSide = params.get("side") === "left" ? "left" : "right";
     if (isDemo) document.body.classList.add("demo-mode");
 
     const stageEl = document.getElementById("stage");
     const statusPillEl = document.getElementById("status-pill");
     const statusDotEl = document.getElementById("status-dot");
     const modeSwitchBtn = document.getElementById("mode-switch");
+    const sideToggleBtn = document.getElementById("side-toggle");
+    const cleanModeBtn = document.getElementById("clean-mode-btn");
+    const cleanExitBtn = document.getElementById("clean-exit-btn");
     const demoCaptionEl = document.getElementById("demo-caption");
     const buyCtaEl = document.getElementById("buy-cta");
     const toggleSlideBtn = document.getElementById("toggle-slide");
@@ -363,6 +415,24 @@
     const overlayTitle = document.getElementById("overlay-title");
     const overlayDesc = document.getElementById("overlay-desc");
     const overlayDemoBtn = document.getElementById("overlay-demo-btn");
+
+    const sideListeners = [];
+    function updateSideLabel() {
+      sideToggleBtn.textContent = slideSide === "right" ? "Виїзд: Праворуч" : "Виїзд: Ліворуч";
+    }
+    updateSideLabel();
+    sideToggleBtn.addEventListener("click", () => {
+      slideSide = slideSide === "right" ? "left" : "right";
+      updateSideLabel();
+      sideListeners.forEach(fn => fn(slideSide));
+    });
+
+    cleanModeBtn.addEventListener("click", () => {
+      document.body.classList.add("clean-mode");
+    });
+    cleanExitBtn.addEventListener("click", () => {
+      document.body.classList.remove("clean-mode");
+    });
 
     modeSwitchBtn.textContent = isDemo ? "AR Камера" : "Прев'ю";
     modeSwitchBtn.addEventListener("click", () => {
@@ -1039,34 +1109,36 @@
 
       function fitCamera() {
         const aspect = window.innerWidth / window.innerHeight;
+        const dir = slideSide === "right" ? 1 : -1;
         camera.aspect = aspect;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
 
         if (aspect < 0.82) {
           // Mobile portrait: fit 1:1 twin side-by-side cleanly inside narrow viewport
-          markerGroup.position.set(-0.35, 0.08, 0);
+          markerGroup.position.set(-0.35 * dir, 0.08, 0);
           markerGroup.rotation.y = 0.0;
           markerGroup.scale.setScalar(0.64);
-          glassCard.root.position.set(0.35, 0.08, 0.02);
+          glassCard.root.position.set(0.35 * dir, 0.08, 0.02);
           glassCard.root.rotation.y = 0.0;
           glassCard.root.scale.setScalar(0.64);
           camera.position.set(0.0, 0.06, 5.45);
           controls.target.set(0, 0.0, 0);
         } else {
           // Desktop: exact 1:1 twin side-by-side (Tonio 00:00 / 00:10 framing)
-          markerGroup.position.set(-0.54, 0.05, 0);
-          markerGroup.rotation.y = 0.04;
+          markerGroup.position.set(-0.53 * dir, 0.05, 0);
+          markerGroup.rotation.y = 0.04 * dir;
           markerGroup.scale.setScalar(1.0);
-          glassCard.root.position.set(0.52, 0.05, 0.03);
-          glassCard.root.rotation.y = -0.04;
+          glassCard.root.position.set(0.53 * dir, 0.05, 0.03);
+          glassCard.root.rotation.y = -0.04 * dir;
           glassCard.root.scale.setScalar(1.0);
-          camera.position.set(0.18, 0.14, 3.05);
+          camera.position.set(0.18 * dir, 0.14, 3.05);
           controls.target.set(0, -0.02, 0);
         }
         controls.update();
       }
       fitCamera();
+      sideListeners.push(() => fitCamera());
       window.addEventListener("resize", fitCamera);
 
       toggleSlideBtn.addEventListener("click", () => glassCard.toggleSlide());
@@ -1111,8 +1183,10 @@
 
         const anchor = mindarThree.addAnchor(0);
         const glassCard = buildSpatialGlassCard(wine);
-        // Starts tucked behind physical tag, slides smoothly out to exact twin right edge!
-        glassCard.root.position.set(0.20, 0, 0.02);
+        // Scale 0.94 matches printed neck-tag height crisply 1:1
+        glassCard.root.scale.setScalar(0.94);
+        const initialDir = slideSide === "right" ? 1 : -1;
+        glassCard.root.position.set(0.20 * initialDir, 0, 0.02);
         anchor.group.add(glassCard.root);
 
         let targetVisible = false;
@@ -1121,6 +1195,8 @@
         anchor.onTargetFound = () => {
           targetVisible = true;
           slideProgress = 0;
+          const dir = slideSide === "right" ? 1 : -1;
+          glassCard.root.position.x = 0.20 * dir;
           statusDotEl.classList.add("active");
           statusPillEl.textContent = "Бірку знайдено · торкніться картки";
         };
@@ -1129,6 +1205,13 @@
           statusDotEl.classList.remove("active");
           statusPillEl.textContent = "Наведіть камеру на бірку";
         };
+
+        sideListeners.push(() => {
+          if (!targetVisible) {
+            const dir = slideSide === "right" ? 1 : -1;
+            glassCard.root.position.x = 0.20 * dir;
+          }
+        });
 
         toggleSlideBtn.addEventListener("click", () => glassCard.toggleSlide());
         bindCardTap(renderer.domElement, camera, glassCard);
@@ -1139,10 +1222,17 @@
         const clock = new THREE.Clock();
         renderer.setAnimationLoop(() => {
           const dt = Math.min(clock.getDelta(), 0.05);
-          if (targetVisible && slideProgress < 1) {
-            slideProgress = Math.min(1, slideProgress + dt * 2.4);
-            const ease = 1 - Math.pow(1 - slideProgress, 3);
-            glassCard.root.position.x = 0.22 + (1.04 - 0.22) * ease;
+          const targetX = (slideSide === "right" ? 1 : -1) * 1.03;
+          if (targetVisible) {
+            if (slideProgress < 1) {
+              slideProgress = Math.min(1, slideProgress + dt * 2.4);
+              const ease = 1 - Math.pow(1 - slideProgress, 3);
+              const startX = (slideSide === "right" ? 1 : -1) * 0.20;
+              glassCard.root.position.x = startX + (targetX - startX) * ease;
+            } else {
+              // Smoothly lerp when user flips Left <-> Right while tracking
+              glassCard.root.position.x += (targetX - glassCard.root.position.x) * Math.min(1, dt * 8);
+            }
           }
           glassCard.update(clock.elapsedTime);
           renderer.render(scene, camera);
