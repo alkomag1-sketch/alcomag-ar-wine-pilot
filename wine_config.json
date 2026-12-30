@@ -1,0 +1,76 @@
+{
+  "id": "chateau-pontet-barrail-medoc",
+  "title": "Chateau Pontet Barrail",
+  "subtitle": "Médoc Cru Bourgeois",
+  "full_name": "Chateau Pontet Barrail Medoc Cru Bourgeois Червоне 0.75 л",
+  "producer": "Maison Bouey",
+  "country": "Франція",
+  "region": "Бордо",
+  "style": "Червоне сухе",
+  "abv": "13,5%",
+  "volume": "0.75 л",
+  "barcode": "3760131601848",
+  "price_uah": 749,
+  "old_price_uah": 865,
+  "savings_uah": 116,
+  "currency_symbol": "₴",
+  "serving_temp": "18 °C",
+  "product_url": "https://alcomag.ua/ua/chateau-pontet-barrail-medoc-cru-bourgeois-krasnoe-0-75-l/?utm_source=ar_necktag&utm_medium=offline_store&utm_campaign=wine_700plus_pilot",
+  "domain_label": "alcomag.ua",
+  "description": "Вино має глибокий гранатовий колір і багате на аромати ожини, чорної смородини та кави, а також букетом смаженого дуба, кедра та трюфелю. Це чудове повнотіле вино з помірною кислотністю та важкими танінами. Прекрасно поєднується зі стейком, шашликом, стравами на грилі, а оптимальна температура дегустації – 18 градусів.",
+  "taste_profile": [
+    {
+      "key": "body",
+      "label": "Тіло",
+      "short_label": "Тіло",
+      "score": 5,
+      "max": 5,
+      "note": "Повнотіле"
+    },
+    {
+      "key": "tannins",
+      "label": "Таніни",
+      "short_label": "Таніни",
+      "score": 5,
+      "max": 5,
+      "note": "Важкі таніни"
+    },
+    {
+      "key": "acidity",
+      "label": "Кислотність",
+      "short_label": "Кислот.",
+      "score": 3,
+      "max": 5,
+      "note": "Помірна"
+    },
+    {
+      "key": "sweetness",
+      "label": "Солодкість",
+      "short_label": "Солод.",
+      "score": 1,
+      "max": 5,
+      "note": "Сухе"
+    },
+    {
+      "key": "oak",
+      "label": "Дуб і прянощі",
+      "short_label": "Дуб",
+      "score": 4,
+      "max": 5,
+      "note": "Смажений дуб, кедр, трюфель"
+    }
+  ],
+  "aromas": [
+    "Ожина",
+    "Чорна смородина",
+    "Кава",
+    "Смажений дуб",
+    "Кедр",
+    "Трюфель"
+  ],
+  "pairings": [
+    "Стейк",
+    "Шашлик",
+    "Страви на грилі"
+  ]
+}
