@@ -3,18 +3,15 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Alcomag AR Голограма — Chateau Pontet Barrail</title>
+  <title>Alcomag AR — Chateau Pontet Barrail</title>
   <style>
     :root {
-      --obsidian: #0c0910;
-      --surface: rgba(16, 12, 22, 0.62);
-      --surface-solid: #16101d;
-      --ruby: #c92252;
-      --cyan: #7ee8fa;
-      --gold: #ffe3a8;
-      --gold-soft: rgba(255, 227, 168, 0.42);
-      --cream: #f8f4ee;
-      --muted: #cfc6d1;
+      --glass-bg: rgba(28, 32, 40, 0.56);
+      --glass-border: rgba(255, 255, 255, 0.36);
+      --text-light: #ffffff;
+      --text-muted: rgba(255, 255, 255, 0.78);
+      --ruby: #8f1c38;
+      --ruby-hover: #a62242;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -25,12 +22,29 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      background: #14161a;
+      color: var(--text-light);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    /* Soft daylight room studio backdrop in ?demo=1 preview (matches real-room camera aesthetic) */
+    body.demo-mode {
       background:
-        radial-gradient(circle at 22% 28%, rgba(201, 34, 82, 0.24) 0%, transparent 44%),
-        radial-gradient(circle at 78% 66%, rgba(72, 198, 239, 0.16) 0%, transparent 46%),
-        radial-gradient(circle at 50% 42%, #1d1220 0%, #0e0912 60%, #08060b 100%);
-      color: var(--cream);
-      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+        radial-gradient(ellipse at 52% 28%, #dfe4ea 0%, #c6cdd6 46%, #a5aeb9 100%);
+      color: #1c1f24;
+    }
+
+    body.demo-mode::after {
+      content: "";
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 29%;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(235, 238, 242, 0.65) 0%, rgba(196, 202, 210, 0.92) 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.65);
     }
 
     #stage {
@@ -39,33 +53,21 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      z-index: 1;
     }
 
     #stage video {
       object-fit: cover !important;
     }
 
-    /* Subtle architectural grid in demo mode so hologram transparency is unmistakable */
-    body.demo-mode::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background-image:
-        linear-gradient(to right, rgba(126, 232, 250, 0.08) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 227, 168, 0.07) 1px, transparent 1px);
-      background-size: 46px 46px;
-      mask-image: radial-gradient(circle at 55% 48%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.2) 72%, transparent 100%);
-      -webkit-mask-image: radial-gradient(circle at 55% 48%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.2) 72%, transparent 100%);
-    }
-
     #stage canvas {
       position: relative;
       z-index: 1;
+      cursor: grab;
     }
+    #stage canvas:active { cursor: grabbing; }
 
-    /* Top HUD */
+    /* Minimal visionOS-style Top HUD */
     .hud-top {
       position: fixed;
       top: 0;
@@ -80,76 +82,54 @@
       padding-top: max(12px, env(safe-area-inset-top));
       pointer-events: none;
     }
-
     .hud-top > * { pointer-events: auto; }
 
-    .brand-pill {
+    .glass-pill {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: var(--surface);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--gold-soft);
+      background: rgba(24, 28, 36, 0.54);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.36);
       border-radius: 999px;
       padding: 7px 14px;
       font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: var(--gold);
-      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #fff;
       white-space: nowrap;
-      box-shadow: 0 0 18px rgba(126, 232, 250, 0.12);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
     }
 
-    .brand-dot {
-      width: 8px;
-      height: 8px;
+    .status-dot {
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: var(--ruby);
-      box-shadow: 0 0 10px var(--ruby);
-      transition: background 0.25s, box-shadow 0.25s;
+      background: rgba(255, 255, 255, 0.55);
+      transition: background 0.25s;
     }
-
-    .brand-dot.active {
-      background: var(--cyan);
-      box-shadow: 0 0 12px var(--cyan);
-    }
-
-    .status-pill {
-      background: var(--surface);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(126, 232, 250, 0.28);
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 12.5px;
-      color: var(--cream);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 48vw;
+    .status-dot.active {
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.75);
     }
 
     .mode-btn {
-      background: var(--surface);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--gold-soft);
-      color: var(--cream);
+      background: rgba(24, 28, 36, 0.54);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      color: #fff;
       border-radius: 999px;
-      padding: 7px 13px;
+      padding: 7px 14px;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.2s, border-color 0.2s;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+      transition: background 0.2s;
     }
-
-    .mode-btn:hover {
-      background: rgba(126, 232, 250, 0.18);
-      border-color: var(--cyan);
-    }
+    .mode-btn:hover { background: rgba(24, 28, 36, 0.76); }
 
     .demo-caption {
       position: fixed;
@@ -157,16 +137,16 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 15;
-      font-size: 12px;
-      color: var(--muted);
-      letter-spacing: 0.02em;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: rgba(24, 28, 36, 0.72);
       pointer-events: none;
       text-align: center;
       padding: 0 16px;
       width: 100%;
     }
 
-    /* Bottom Conversion HUD */
+    /* Minimal Bottom HUD */
     .hud-bottom {
       position: fixed;
       left: 0;
@@ -176,13 +156,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       padding: 12px 14px;
       padding-bottom: max(14px, env(safe-area-inset-bottom));
-      background: linear-gradient(to top, rgba(8, 6, 12, 0.84) 0%, rgba(8, 6, 12, 0.28) 65%, transparent 100%);
       pointer-events: none;
     }
-
     .hud-bottom > * { pointer-events: auto; }
 
     .cta-primary {
@@ -190,60 +168,53 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      width: min(100%, 420px);
-      padding: 14px 22px;
-      border-radius: 14px;
-      border: 1px solid var(--gold);
-      background: linear-gradient(135deg, rgba(188, 28, 76, 0.90) 0%, rgba(120, 18, 52, 0.90) 100%);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      width: min(100%, 400px);
+      padding: 13px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      background: rgba(143, 28, 56, 0.90);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       color: #fff;
-      font-size: 15.5px;
-      font-weight: 700;
-      letter-spacing: 0.01em;
+      font-size: 15px;
+      font-weight: 600;
       text-decoration: none;
-      box-shadow: 0 0 24px rgba(201, 34, 82, 0.42), 0 0 8px rgba(126, 232, 250, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      box-shadow: 0 10px 26px rgba(24, 20, 28, 0.22);
       transition: transform 0.15s ease, background 0.2s ease;
     }
-
     .cta-primary:hover {
-      background: linear-gradient(135deg, rgba(214, 34, 88, 0.95) 0%, rgba(138, 22, 60, 0.95) 100%);
+      background: rgba(166, 34, 66, 0.96);
       transform: translateY(-1px);
     }
 
     .controls-row {
       display: flex;
-      flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
-      width: min(100%, 420px);
+      width: min(100%, 400px);
     }
 
-    .btn-ghost {
-      flex: 1 1 150px;
+    .btn-glass {
+      flex: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
       padding: 9px 14px;
-      border-radius: 11px;
-      border: 1px solid rgba(126, 232, 250, 0.36);
-      background: rgba(16, 12, 22, 0.68);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: var(--cream);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.36);
+      background: rgba(24, 28, 36, 0.56);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      color: #fff;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
       text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
-      transition: border-color 0.2s, background 0.2s;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      transition: background 0.2s;
     }
-
-    .btn-ghost:hover {
-      border-color: var(--gold);
-      background: rgba(42, 22, 38, 0.85);
-    }
+    .btn-glass:hover { background: rgba(24, 28, 36, 0.78); }
 
     /* Fallback overlay */
     .overlay {
@@ -254,50 +225,46 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(8, 6, 12, 0.92);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: rgba(16, 18, 24, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
     }
-
     .overlay.visible { display: flex; }
 
     .overlay-card {
-      width: min(100%, 410px);
-      background: var(--surface-solid);
-      border: 1px solid var(--gold-soft);
-      border-radius: 18px;
+      width: min(100%, 390px);
+      background: rgba(30, 34, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 22px;
       padding: 24px 22px;
       text-align: center;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      color: #fff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     }
-
     .overlay-card h2 {
       margin: 0 0 10px;
-      font-size: 20px;
-      font-family: Georgia, "Times New Roman", serif;
-      color: var(--gold);
+      font-size: 19px;
+      font-weight: 600;
     }
-
     .overlay-card p {
       margin: 0 0 16px;
       font-size: 14px;
       line-height: 1.5;
-      color: var(--muted);
+      color: rgba(255, 255, 255, 0.8);
     }
-
     .overlay-actions {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     @media (max-width: 600px) {
-      .brand-pill { font-size: 10.5px; padding: 6px 10px; }
-      .status-pill { display: none; }
+      .glass-pill { font-size: 11px; padding: 6px 11px; }
+      #status-pill { display: none; }
       .mode-btn { font-size: 11px; padding: 6px 11px; }
       .demo-caption { display: none !important; }
       .cta-primary { font-size: 14.5px; padding: 12px 16px; }
-      .btn-ghost { font-size: 12px; padding: 8px 10px; }
+      .btn-glass { font-size: 12.5px; padding: 8px 10px; }
     }
   </style>
 
@@ -315,16 +282,16 @@
   <div id="stage"></div>
 
   <header class="hud-top">
-    <div class="brand-pill">
-      <span class="brand-dot" id="status-dot"></span>
-      <span>ALCOMAG · AR ГОЛОГРАМА</span>
+    <div class="glass-pill">
+      <span class="status-dot" id="status-dot"></span>
+      <span>ALCOMAG · AR</span>
     </div>
-    <div class="status-pill" id="status-text">Ініціалізація...</div>
-    <button class="mode-btn" id="mode-switch">Голограма прев'ю</button>
+    <div class="glass-pill" id="status-pill">Ініціалізація...</div>
+    <button class="mode-btn" id="mode-switch">Прев'ю</button>
   </header>
 
   <div class="demo-caption" id="demo-caption" style="display:none;">
-    Напівпрозора AR-голограма поверх бірки — обертайте сцену, щоб побачити світловий відблиск і глибину
+    Торкніться скляної картки або кнопки нижче, щоб перемкнути: Профіль смаку ↔ 3D Пляшка
   </div>
 
   <footer class="hud-bottom">
@@ -332,8 +299,8 @@
       Купити на alcomag.ua — 749 ₴ ↗
     </a>
     <div class="controls-row">
-      <button class="btn-ghost" id="toggle-viz">Голограма: Стовпчики</button>
-      <a class="btn-ghost" href="./printable_neck_tag.html">Бірка для друку</a>
+      <button class="btn-glass" id="toggle-slide">3D Пляшка</button>
+      <a class="btn-glass" href="./printable_neck_tag.html">Бірка для друку</a>
     </div>
   </footer>
 
@@ -341,12 +308,12 @@
     <div class="overlay-card">
       <h2 id="overlay-title">Потрібен доступ до камери</h2>
       <p id="overlay-desc">
-        Для живої AR-голограми відкрийте сторінку по <strong>HTTPS</strong> та дозвольте камеру.
-        Або відкрийте інтерактивне <strong>прев'ю голограми</strong> без камери.
+        Для живої AR-проекції відкрийте сторінку по <strong>HTTPS</strong> та дозвольте доступ до камери.
+        Або відкрийте інтерактивне <strong>прев'ю</strong> без камери.
       </p>
       <div class="overlay-actions">
-        <button class="cta-primary" style="width:100%;" id="overlay-demo-btn">Відкрити прев'ю голограми</button>
-        <a class="btn-ghost" href="./printable_neck_tag.html">Відкрити бірку для друку</a>
+        <button class="cta-primary" style="width:100%;" id="overlay-demo-btn">Відкрити прев'ю</button>
+        <a class="btn-glass" href="./printable_neck_tag.html">Бірка для друку</a>
       </div>
     </div>
   </div>
@@ -371,28 +338,27 @@
       product_url: "https://alcomag.ua/ua/chateau-pontet-barrail-medoc-cru-bourgeois-krasnoe-0-75-l/?utm_source=ar_necktag&utm_medium=offline_store&utm_campaign=wine_700plus_pilot",
       domain_label: "alcomag.ua",
       taste_profile: [
-        { key: "body", label: "Тіло", short_label: "Тіло", score: 5, max: 5, note: "Повнотіле" },
-        { key: "tannins", label: "Таніни", short_label: "Таніни", score: 5, max: 5, note: "Важкі таніни" },
-        { key: "acidity", label: "Кислотність", short_label: "Кислот.", score: 3, max: 5, note: "Помірна" },
-        { key: "sweetness", label: "Солодкість", short_label: "Солод.", score: 1, max: 5, note: "Сухе" },
-        { key: "oak", label: "Дуб і прянощі", short_label: "Дуб", score: 4, max: 5, note: "Дуб, кедр, трюфель" }
+        { key: "body", label: "Тіло", short_label: "Тіло", score: 5, max: 5 },
+        { key: "tannins", label: "Таніни", short_label: "Таніни", score: 5, max: 5 },
+        { key: "acidity", label: "Кислотність", short_label: "Кислот.", score: 3, max: 5 },
+        { key: "sweetness", label: "Солодкість", short_label: "Сухе", score: 1, max: 5 },
+        { key: "oak", label: "Дуб і прянощі", short_label: "Дуб", score: 4, max: 5 }
       ],
-      aromas: ["Ожина", "Чорна смородина", "Кава", "Смажений дуб", "Кедр", "Трюфель"],
-      pairings: ["Стейк", "Шашлик", "Страви на грилі"]
+      aromas: ["Ожина", "Смородина", "Кава", "Дуб"],
+      pairings: ["Стейк", "Гриль"]
     };
 
     const params = new URLSearchParams(window.location.search);
     const isDemo = params.get("demo") === "1";
-
     if (isDemo) document.body.classList.add("demo-mode");
 
     const stageEl = document.getElementById("stage");
-    const statusTextEl = document.getElementById("status-text");
+    const statusPillEl = document.getElementById("status-pill");
     const statusDotEl = document.getElementById("status-dot");
     const modeSwitchBtn = document.getElementById("mode-switch");
     const demoCaptionEl = document.getElementById("demo-caption");
     const buyCtaEl = document.getElementById("buy-cta");
-    const toggleVizBtn = document.getElementById("toggle-viz");
+    const toggleSlideBtn = document.getElementById("toggle-slide");
     const fallbackOverlay = document.getElementById("fallback-overlay");
     const overlayTitle = document.getElementById("overlay-title");
     const overlayDesc = document.getElementById("overlay-desc");
@@ -405,7 +371,6 @@
       else next.searchParams.set("demo", "1");
       window.location.href = next.toString();
     });
-
     overlayDemoBtn.addEventListener("click", () => {
       const next = new URL(window.location.href);
       next.searchParams.set("demo", "1");
@@ -436,8 +401,48 @@
       ctx.closePath();
     }
 
-    function setHaloShadow(ctx, blur = 12) {
-      ctx.shadowColor = "rgba(8, 5, 14, 0.90)";
+    function drawGlassBase(ctx, cw, ch) {
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.save();
+      drawRoundRect(ctx, 10, 10, cw - 20, ch - 20, 56);
+      ctx.clip();
+
+      // Airy Apple visionOS frosted glass wash — lets the real room shine softly through with crisp text contrast
+      const baseGrad = ctx.createLinearGradient(0, 0, cw, ch);
+      baseGrad.addColorStop(0.0, "rgba(56, 62, 72, 0.56)");
+      baseGrad.addColorStop(0.42, "rgba(74, 82, 96, 0.44)");
+      baseGrad.addColorStop(0.75, "rgba(44, 48, 58, 0.52)");
+      baseGrad.addColorStop(1.0, "rgba(32, 34, 42, 0.62)");
+      ctx.fillStyle = baseGrad;
+      ctx.fillRect(0, 0, cw, ch);
+
+      // Subtle diagonal glass specular highlight (like Tonio's card catching room light)
+      const sheen = ctx.createLinearGradient(80, 0, cw - 60, ch * 0.72);
+      sheen.addColorStop(0.0, "rgba(255, 255, 255, 0.16)");
+      sheen.addColorStop(0.28, "rgba(255, 255, 255, 0.04)");
+      sheen.addColorStop(0.46, "rgba(255, 255, 255, 0.14)");
+      sheen.addColorStop(0.56, "rgba(255, 255, 255, 0.02)");
+      sheen.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, cw, ch);
+
+      ctx.restore();
+
+      // Crisp single white specular rim (signature visionOS look)
+      drawRoundRect(ctx, 11, 11, cw - 22, ch - 22, 55);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Inner hair-line subtle depth edge
+      drawRoundRect(ctx, 15, 15, cw - 30, ch - 30, 52);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    function setSoftShadow(ctx, blur = 14) {
+      ctx.shadowColor = "rgba(0, 0, 0, 0.36)";
       ctx.shadowBlur = blur;
       ctx.shadowOffsetX = 0;
       ctx.shadowOffsetY = 2;
@@ -450,231 +455,131 @@
       ctx.shadowOffsetY = 0;
     }
 
-    function createHologramGlassTexture(wine) {
+    function drawSlideDots(ctx, cw, ch, activeIdx) {
+      const y = ch - 52;
+      const gap = 22;
+      [0, 1].forEach(i => {
+        ctx.beginPath();
+        ctx.arc(cw / 2 + (i - 0.5) * gap, y, i === activeIdx ? 6.5 : 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = i === activeIdx ? "rgba(255, 255, 255, 0.94)" : "rgba(255, 255, 255, 0.36)";
+        ctx.fill();
+      });
+    }
+
+    // SLIDE 1 — Minimalist Frosted Glass Taste Profile (echoing Tonio's flight info pass 00:00)
+    function createTasteSlideTexture(wine) {
       const cw = 1024;
-      const ch = 1408;
+      const ch = 1400;
       const canvas = document.createElement("canvas");
       canvas.width = cw;
       canvas.height = ch;
       const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, cw, ch);
 
-      // True translucent holographic glass wash (see-through!)
+      drawGlassBase(ctx, cw, ch);
+
+      // Top metadata row (brand left, price right)
+      setSoftShadow(ctx, 10);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.textAlign = "left";
+      ctx.font = "700 34px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("ALCOMAG", 72, 92);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.font = "600 36px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`${wine.price_uah} ₴`, cw - 72, 92);
+
+      // Subtle divider line
+      clearShadow(ctx);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(72, 128);
+      ctx.lineTo(cw - 72, 128);
+      ctx.stroke();
+
+      // Hero region/title block (clean rhythm like MTY -> JFK)
+      setSoftShadow(ctx, 14);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 72px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(wine.region.toUpperCase(), 72, 232);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.font = "600 40px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(wine.abv, cw - 72, 226);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.font = "500 34px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`${wine.title}  ·  ${wine.style}`, 72, 286);
+
+      clearShadow(ctx);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(72, 332);
+      ctx.lineTo(cw - 72, 332);
+      ctx.stroke();
+
+      // Middle area (y=340..1020) left completely airy and clean for the glossy 3D ruby taste radar!
+      setSoftShadow(ctx, 10);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+      ctx.font = "600 22px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("ПРОФІЛЬ СМАКУ", cw / 2, 366);
+
+      // Subtle dashed ticket separator (echoing Tonio's pass rhythm)
+      clearShadow(ctx);
       ctx.save();
-      drawRoundRect(ctx, 14, 14, cw - 28, ch - 28, 44);
-      ctx.clip();
-
-      const wash = ctx.createLinearGradient(0, 0, cw, ch);
-      wash.addColorStop(0.0, "rgba(34, 18, 34, 0.34)");
-      wash.addColorStop(0.30, "rgba(126, 232, 250, 0.08)");
-      wash.addColorStop(0.55, "rgba(18, 12, 24, 0.24)");
-      wash.addColorStop(0.80, "rgba(210, 48, 96, 0.14)");
-      wash.addColorStop(1.0, "rgba(255, 227, 168, 0.10)");
-      ctx.fillStyle = wash;
-      ctx.fillRect(0, 0, cw, ch);
-
-      // Subtle diagonal holographic glass reflection band
-      const sheen = ctx.createLinearGradient(120, 0, 820, 920);
-      sheen.addColorStop(0.0, "rgba(255, 255, 255, 0.0)");
-      sheen.addColorStop(0.42, "rgba(255, 255, 255, 0.0)");
-      sheen.addColorStop(0.48, "rgba(255, 255, 255, 0.14)");
-      sheen.addColorStop(0.52, "rgba(126, 232, 250, 0.11)");
-      sheen.addColorStop(0.58, "rgba(255, 255, 255, 0.0)");
-      sheen.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
-      ctx.fillStyle = sheen;
-      ctx.fillRect(0, 0, cw, ch);
-
-      // Soft dark backing gradients ONLY behind top/bottom typography for crisp AR legibility
-      const topBand = ctx.createLinearGradient(0, 14, 0, 390);
-      topBand.addColorStop(0.0, "rgba(10, 6, 16, 0.56)");
-      topBand.addColorStop(0.82, "rgba(10, 6, 16, 0.34)");
-      topBand.addColorStop(1.0, "rgba(10, 6, 16, 0.0)");
-      ctx.fillStyle = topBand;
-      ctx.fillRect(0, 0, cw, 395);
-
-      const botBand = ctx.createLinearGradient(0, 930, 0, ch);
-      botBand.addColorStop(0.0, "rgba(10, 6, 16, 0.0)");
-      botBand.addColorStop(0.18, "rgba(10, 6, 16, 0.36)");
-      botBand.addColorStop(1.0, "rgba(10, 6, 16, 0.58)");
-      ctx.fillStyle = botBand;
-      ctx.fillRect(0, 930, cw, ch - 930);
-
-      // Fine holographic horizontal scanlines
-      ctx.fillStyle = "rgba(255, 255, 255, 0.04)";
-      for (let y = 18; y < ch - 18; y += 6) {
-        ctx.fillRect(14, y, cw - 28, 1.5);
-      }
+      ctx.setLineDash([12, 12]);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(72, 1030);
+      ctx.lineTo(cw - 72, 1030);
+      ctx.stroke();
       ctx.restore();
 
-      // Chromatic holographic outer border (faint cyan offset + luminous champagne gold)
-      drawRoundRect(ctx, 18, 18, cw - 36, ch - 36, 40);
-      ctx.strokeStyle = "rgba(126, 232, 250, 0.44)";
-      ctx.lineWidth = 3;
+      // Clean 2-column footer (exact GATE | SEAT rhythm)
+      setSoftShadow(ctx, 12);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+      ctx.font = "600 23px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("ПОДАЧА", 72, 1094);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 62px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(wine.serving_temp, 72, 1170);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+      ctx.font = "600 23px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("ДО СТРАВ", cw - 72, 1094);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 46px -apple-system, 'Segoe UI', Arial, sans-serif";
+      const pairStr = (wine.pairings || []).slice(0, 2).join(" · ");
+      ctx.fillText(pairStr, cw - 72, 1164);
+
+      // Vertical center hairline between columns
+      clearShadow(ctx);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cw * 0.44, 1070);
+      ctx.lineTo(cw * 0.44, 1184);
       ctx.stroke();
 
-      drawRoundRect(ctx, 22, 22, cw - 44, ch - 44, 37);
-      ctx.strokeStyle = "rgba(255, 227, 168, 0.85)";
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      // Header text
+      // Compact aroma line
+      setSoftShadow(ctx, 10);
       ctx.textAlign = "center";
-      setHaloShadow(ctx, 12);
-      ctx.fillStyle = "#ffe3a8";
-      ctx.font = "700 28px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText("ALCOMAG  ·  AR ГОЛОГРАМА СОМЕЛЬЄ", cw / 2, 86);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.font = "500 29px -apple-system, 'Segoe UI', Arial, sans-serif";
+      const shortAromas = (wine.aromas || []).slice(0, 4).join("  ·  ");
+      ctx.fillText(shortAromas, cw / 2, 1266);
 
       clearShadow(ctx);
-      const hLine = ctx.createLinearGradient(96, 0, cw - 96, 0);
-      hLine.addColorStop(0, "rgba(126, 232, 250, 0.0)");
-      hLine.addColorStop(0.25, "rgba(126, 232, 250, 0.65)");
-      hLine.addColorStop(0.5, "rgba(255, 227, 168, 0.85)");
-      hLine.addColorStop(0.75, "rgba(220, 72, 118, 0.65)");
-      hLine.addColorStop(1, "rgba(220, 72, 118, 0.0)");
-      ctx.strokeStyle = hLine;
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(96, 114);
-      ctx.lineTo(cw - 96, 114);
-      ctx.stroke();
-
-      // Title & subtitle (luminous white/gold with dark halo)
-      setHaloShadow(ctx, 16);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "700 58px Georgia, 'Times New Roman', serif";
-      ctx.fillText(wine.title, cw / 2, 182);
-
-      ctx.fillStyle = "#ffe3a8";
-      ctx.font = "italic 34px Georgia, 'Times New Roman', serif";
-      ctx.fillText(`${wine.subtitle}  ·  ${wine.region}`, cw / 2, 230);
-
-      ctx.fillStyle = "#e8f8fc";
-      ctx.font = "600 26px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText(`${wine.country}  ·  ${wine.style}  ·  ${wine.abv}  ·  ${wine.volume}`, cw / 2, 276);
-
-      // Price row (cleanly centered)
-      const priceY = 338;
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "700 60px Georgia, 'Segoe UI', Arial, serif";
-      ctx.fillText(`${wine.price_uah} ₴`, cw / 2 - 110, priceY);
-
-      ctx.fillStyle = "#d3c6ce";
-      ctx.font = "400 32px 'Segoe UI', Arial, sans-serif";
-      const oldTxt = `${wine.old_price_uah} ₴`;
-      ctx.fillText(oldTxt, cw / 2 + 56, priceY - 6);
-      const oldW = ctx.measureText(oldTxt).width;
-      clearShadow(ctx);
-      ctx.strokeStyle = "#ff4f7f";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(cw / 2 + 56 - oldW / 2 - 4, priceY - 12);
-      ctx.lineTo(cw / 2 + 56 + oldW / 2 + 4, priceY - 22);
-      ctx.stroke();
-
-      drawRoundRect(ctx, cw / 2 + 126, priceY - 40, 134, 46, 23);
-      ctx.fillStyle = "rgba(201, 34, 82, 0.72)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 227, 168, 0.85)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = "#fff";
-      ctx.font = "700 24px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText(`-${wine.savings_uah} ₴`, cw / 2 + 193, priceY - 9);
-
-      // Open SEE-THROUGH hologram reticle in the middle (NO opaque box!)
-      const bx1 = 78, by1 = 388, bx2 = cw - 78, by2 = 934, bl = 48;
-      ctx.strokeStyle = "rgba(126, 232, 250, 0.68)";
-      ctx.lineWidth = 3.5;
-      const drawCorner = (x, y, sx, sy) => {
-        ctx.beginPath();
-        ctx.moveTo(x, y + sy * bl);
-        ctx.lineTo(x, y);
-        ctx.lineTo(x + sx * bl, y);
-        ctx.stroke();
-      };
-      drawCorner(bx1, by1, 1, 1);
-      drawCorner(bx2, by1, -1, 1);
-      drawCorner(bx1, by2, 1, -1);
-      drawCorner(bx2, by2, -1, -1);
-
-      // Delicate inner gold ticks at corner brackets
-      ctx.strokeStyle = "rgba(255, 227, 168, 0.80)";
-      ctx.lineWidth = 2;
-      drawCorner(bx1 + 8, by1 + 8, 1, 1);
-      drawCorner(bx2 - 8, by1 + 8, -1, 1);
-      drawCorner(bx1 + 8, by2 - 8, 1, -1);
-      drawCorner(bx2 - 8, by2 - 8, -1, -1);
-
-      setHaloShadow(ctx, 10);
-      ctx.fillStyle = "rgba(126, 232, 250, 0.90)";
-      ctx.font = "700 22px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText("ГОЛОГРАМА СМАКУ  ·  5 ОСЕЙ", cw / 2, 422);
-
-      // Aromas section (translucent glowing chips)
-      ctx.fillStyle = "#ffe3a8";
-      ctx.font = "700 24px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText("БУКЕТ І АРОМАТИ", cw / 2, 992);
-      clearShadow(ctx);
-
-      const drawChips = (items, y, fillCol, strokeCol) => {
-        ctx.font = "600 25px 'Segoe UI', Arial, sans-serif";
-        const padX = 22;
-        const gap = 14;
-        const chipH = 48;
-        const widths = items.map(t => ctx.measureText(t).width + padX * 2);
-        const totalW = widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
-        let x = (cw - totalW) / 2;
-        items.forEach((t, i) => {
-          const w = widths[i];
-          drawRoundRect(ctx, x, y, w, chipH, 24);
-          ctx.fillStyle = fillCol;
-          ctx.fill();
-          ctx.strokeStyle = strokeCol;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          setHaloShadow(ctx, 8);
-          ctx.fillStyle = "#ffffff";
-          ctx.textBaseline = "middle";
-          ctx.fillText(t, x + w / 2, y + chipH / 2 + 1);
-          clearShadow(ctx);
-          x += w + gap;
-        });
-        ctx.textBaseline = "alphabetic";
-      };
-
-      drawChips(wine.aromas.slice(0, 3), 1014, "rgba(201, 34, 82, 0.28)", "rgba(255, 227, 168, 0.65)");
-      drawChips(wine.aromas.slice(3, 6), 1074, "rgba(126, 232, 250, 0.14)", "rgba(126, 232, 250, 0.55)");
-
-      // Footer divider
-      ctx.strokeStyle = hLine;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(96, 1156);
-      ctx.lineTo(cw - 96, 1156);
-      ctx.stroke();
-
-      // Serving & Pairings
-      setHaloShadow(ctx, 12);
-      ctx.fillStyle = "#ffe3a8";
-      ctx.font = "700 23px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText("ПОДАЧА ТА ГАСТРОПАРИ", cw / 2, 1198);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "600 30px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText(`Подача: ${wine.serving_temp}   ·   ${wine.pairings.join(" · ")}`, cw / 2, 1248);
-      clearShadow(ctx);
-
-      // Luminous CTA pill inside hologram
-      drawRoundRect(ctx, 170, 1290, cw - 340, 58, 29);
-      ctx.fillStyle = "rgba(201, 34, 82, 0.68)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 227, 168, 0.92)";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-      setHaloShadow(ctx, 10);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "700 28px 'Segoe UI', Arial, sans-serif";
-      ctx.fillText(`Замовити на ${wine.domain_label}  ↗`, cw / 2, 1328);
+      drawSlideDots(ctx, cw, ch, 0);
 
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -682,84 +587,83 @@
       return tex;
     }
 
-    function createHologramShaderMaterial() {
-      return new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 }
-        },
-        vertexShader: `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          precision mediump float;
-          uniform float uTime;
-          varying vec2 vUv;
-          void main() {
-            // Slow diagonal iridescent shimmer band
-            float sweepPos = fract(uTime * 0.14) * 2.2 - 0.6;
-            float diag = vUv.x * 0.65 + vUv.y * 0.55 - sweepPos;
-            float band = exp(-diag * diag * 38.0);
+    // SLIDE 2 — Minimalist Frosted Glass + Rotating 3D Bordeaux Bottle (echoing Tonio's Boeing 737 MAX 8 at 00:10)
+    function createBottleSlideTexture(wine) {
+      const cw = 1024;
+      const ch = 1400;
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext("2d");
 
-            // Moving soft horizontal scan pulse
-            float scan = smoothstep(0.96, 1.0, sin((vUv.y * 16.0 - uTime * 0.9) * 3.14159)) * 0.08;
-            float fineLines = (sin(vUv.y * 260.0) * 0.5 + 0.5) * 0.025;
+      drawGlassBase(ctx, cw, ch);
 
-            // Subtle holographic prism edge tint (fresnel-like)
-            float edgeX = smoothstep(0.42, 0.5, abs(vUv.x - 0.5));
-            float edgeY = smoothstep(0.43, 0.5, abs(vUv.y - 0.5));
-            float edge = max(edgeX, edgeY);
+      // Top bar
+      setSoftShadow(ctx, 10);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.textAlign = "left";
+      ctx.font = "700 34px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("ALCOMAG", 72, 92);
 
-            vec3 irid = mix(vec3(0.49, 0.91, 0.98), vec3(1.0, 0.86, 0.58), 0.5 + 0.5 * sin(vUv.y * 4.0 + uTime * 0.6));
-            irid = mix(irid, vec3(0.95, 0.25, 0.52), 0.28 + 0.25 * cos(vUv.x * 3.0 - uTime * 0.5));
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.86)";
+      ctx.font = "600 28px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`${wine.country.toUpperCase()} · ${wine.volume.toUpperCase()}`, cw - 72, 92);
 
-            vec3 col = irid * (band * 0.22 + scan + fineLines + edge * 0.22);
-            float alpha = clamp(band * 0.26 + scan + fineLines + edge * 0.20, 0.0, 0.42);
-            gl_FragColor = vec4(col, alpha);
-          }
-        `,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
+      clearShadow(ctx);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(72, 128);
+      ctx.lineTo(cw - 72, 128);
+      ctx.stroke();
+
+      setSoftShadow(ctx, 12);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 44px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("MÉDOC  →  BORDEAUX", cw / 2, 208);
+
+      // Bottom centered product signature (exact "Boeing / 737 MAX 8" rhythm)
+      ctx.fillStyle = "rgba(255, 255, 255, 0.76)";
+      ctx.font = "500 36px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(wine.title, cw / 2, 1148);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 64px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`${wine.price_uah} ₴`, cw / 2, 1228);
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+      ctx.font = "500 26px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`${wine.domain_label}  ·  ${wine.abv}  ·  ${wine.serving_temp}`, cw / 2, 1284);
+
+      clearShadow(ctx);
+      drawSlideDots(ctx, cw, ch, 1);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
     }
 
-    function createLabelSprite(line1, line2 = "", accent = "#ffe3a8", scaleW = 0.28, scaleH = 0.095) {
+    // Clean borderless floating text directly on glass (no dark boxes!)
+    function createCleanLabelSprite(line1, line2 = "", scaleW = 0.24, scaleH = 0.088) {
       const c = document.createElement("canvas");
       c.width = 360;
       c.height = 132;
       const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, c.width, c.height);
 
-      drawRoundRect(ctx, 8, 8, c.width - 16, c.height - 16, 24);
-      ctx.fillStyle = "rgba(12, 9, 20, 0.62)";
-      ctx.fill();
-      ctx.strokeStyle = "rgba(126, 232, 250, 0.55)";
-      ctx.lineWidth = 4;
-      ctx.stroke();
-
-      drawRoundRect(ctx, 13, 13, c.width - 26, c.height - 26, 20);
-      ctx.strokeStyle = "rgba(255, 227, 168, 0.72)";
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
+      setSoftShadow(ctx, 14);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      setHaloShadow(ctx, 8);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+      ctx.font = "600 40px -apple-system, 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(line1, c.width / 2, 46);
       if (line2) {
         ctx.fillStyle = "#ffffff";
-        ctx.font = "700 40px 'Segoe UI', Arial, sans-serif";
-        ctx.fillText(line1, c.width / 2, 46);
-        ctx.fillStyle = accent;
-        ctx.font = "700 42px Georgia, 'Segoe UI', serif";
-        ctx.fillText(line2, c.width / 2, 92);
-      } else {
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "700 50px 'Segoe UI', Arial, sans-serif";
-        ctx.fillText(line1, c.width / 2, c.height / 2 + 2);
+        ctx.font = "700 48px -apple-system, 'Segoe UI', Arial, sans-serif";
+        ctx.fillText(line2, c.width / 2, 96);
       }
 
       const tex = new THREE.CanvasTexture(c);
@@ -767,464 +671,336 @@
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
       const sprite = new THREE.Sprite(mat);
       sprite.scale.set(scaleW, scaleH, 1);
-      sprite.renderOrder = 25;
+      sprite.renderOrder = 20;
       return sprite;
     }
 
-    function buildHolographicWineGlass() {
-      const glassGroup = new THREE.Group();
+    // Wrapped Château label texture for the rotating 3D Bordeaux wine bottle
+    function createBottleLabelTexture(wine) {
+      const cw = 512;
+      const ch = 360;
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext("2d");
 
-      // Elegant Bordeaux silhouette (base -> stem -> bowl)
-      const profile = [
-        new THREE.Vector2(0.0, 0.0),
+      ctx.fillStyle = "#f4ede2";
+      ctx.fillRect(0, 0, cw, ch);
+
+      ctx.strokeStyle = "#8f1c38";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(18, 18, cw - 36, ch - 36);
+
+      ctx.strokeStyle = "#bfa065";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28, 28, cw - 56, ch - 56);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#8f1c38";
+      ctx.font = "700 22px Georgia, serif";
+      ctx.fillText("GRAND VIN DE BORDEAUX", cw / 2, 76);
+
+      ctx.fillStyle = "#1d1417";
+      ctx.font = "700 42px Georgia, serif";
+      ctx.fillText("CHATEAU", cw / 2, 148);
+      ctx.fillText("PONTET", cw / 2, 198);
+      ctx.fillStyle = "#8f1c38";
+      ctx.fillText("BARRAIL", cw / 2, 248);
+
+      ctx.fillStyle = "#3f3136";
+      ctx.font = "italic 24px Georgia, serif";
+      ctx.fillText("Médoc Cru Bourgeois", cw / 2, 294);
+
+      ctx.fillStyle = "#5c4a4f";
+      ctx.font = "600 18px -apple-system, Arial, sans-serif";
+      ctx.fillText(`${wine.abv}  ·  ${wine.volume}`, cw / 2, 326);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function buildGlossyBordeauxBottle(wine) {
+      const bottle = new THREE.Group();
+
+      // Classic high-shoulder Bordeaux profile (centered vertically ~0..0.72)
+      const pts = [
+        new THREE.Vector2(0.0, 0.03),
+        new THREE.Vector2(0.045, 0.01),
         new THREE.Vector2(0.095, 0.0),
-        new THREE.Vector2(0.092, 0.008),
-        new THREE.Vector2(0.016, 0.022),
-        new THREE.Vector2(0.012, 0.14),
-        new THREE.Vector2(0.024, 0.165),
-        new THREE.Vector2(0.088, 0.215),
-        new THREE.Vector2(0.105, 0.275),
-        new THREE.Vector2(0.098, 0.345),
-        new THREE.Vector2(0.076, 0.405)
+        new THREE.Vector2(0.105, 0.02),
+        new THREE.Vector2(0.105, 0.39),
+        new THREE.Vector2(0.098, 0.445),
+        new THREE.Vector2(0.072, 0.495),
+        new THREE.Vector2(0.038, 0.535),
+        new THREE.Vector2(0.035, 0.69),
+        new THREE.Vector2(0.042, 0.705),
+        new THREE.Vector2(0.042, 0.725),
+        new THREE.Vector2(0.033, 0.73),
+        new THREE.Vector2(0.0, 0.73)
       ];
-      const latheGeo = new THREE.LatheGeometry(profile, 24);
-
-      const glassMat = new THREE.MeshBasicMaterial({
-        color: 0x7ee8fa,
-        transparent: true,
-        opacity: 0.16,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
+      const bodyGeo = new THREE.LatheGeometry(pts, 48);
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        color: 0x0e1d14,
+        metalness: 0.12,
+        roughness: 0.12,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        reflectivity: 0.9
       });
-      glassGroup.add(new THREE.Mesh(latheGeo, glassMat));
+      bottle.add(new THREE.Mesh(bodyGeo, bodyMat));
 
-      const wireGeo = new THREE.EdgesGeometry(latheGeo, 14);
-      const wireMat = new THREE.LineBasicMaterial({
-        color: 0xffe3a8,
-        transparent: true,
-        opacity: 0.62,
-        blending: THREE.AdditiveBlending
+      // Burgundy metallic foil capsule over neck
+      const capGeo = new THREE.CylinderGeometry(0.037, 0.038, 0.15, 40);
+      const capMat = new THREE.MeshPhysicalMaterial({
+        color: 0x7b1430,
+        metalness: 0.58,
+        roughness: 0.24,
+        clearcoat: 0.9
       });
-      glassGroup.add(new THREE.LineSegments(wireGeo, wireMat));
+      const cap = new THREE.Mesh(capGeo, capMat);
+      cap.position.y = 0.652;
+      bottle.add(cap);
 
-      // Glowing ruby wine liquid fill inside bowl
-      const wineProfile = [
-        new THREE.Vector2(0.0, 0.172),
-        new THREE.Vector2(0.032, 0.176),
-        new THREE.Vector2(0.081, 0.218),
-        new THREE.Vector2(0.096, 0.268),
-        new THREE.Vector2(0.0, 0.268)
-      ];
-      const wineGeo = new THREE.LatheGeometry(wineProfile, 22);
-      const wineMat = new THREE.MeshBasicMaterial({
-        color: 0xe82158,
-        transparent: true,
-        opacity: 0.46,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      glassGroup.add(new THREE.Mesh(wineGeo, wineMat));
-
-      // Luminous top rim circle
-      const rimPts = [];
-      for (let i = 0; i <= 32; i++) {
-        const a = (i / 32) * Math.PI * 2;
-        rimPts.push(new THREE.Vector3(Math.cos(a) * 0.076, 0.405, Math.sin(a) * 0.076));
-      }
-      glassGroup.add(new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(rimPts),
-        new THREE.LineBasicMaterial({ color: 0x7ee8fa, transparent: true, opacity: 0.9 })
-      ));
-
-      glassGroup.scale.setScalar(0.58);
-      return glassGroup;
-    }
-
-    function buildFloatingParticles() {
-      const count = 28;
-      const pos = new Float32Array(count * 3);
-      const col = new Float32Array(count * 3);
-      const palette = [
-        new THREE.Color(0xffe3a8),
-        new THREE.Color(0x7ee8fa),
-        new THREE.Color(0xff4f82)
-      ];
-      for (let i = 0; i < count; i++) {
-        pos[i * 3] = (Math.random() - 0.5) * 1.15;
-        pos[i * 3 + 1] = (Math.random() - 0.5) * 1.45;
-        pos[i * 3 + 2] = 0.04 + Math.random() * 0.22;
-        const c = palette[i % palette.length];
-        col[i * 3] = c.r;
-        col[i * 3 + 1] = c.g;
-        col[i * 3 + 2] = c.b;
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-      const mat = new THREE.PointsMaterial({
-        size: 0.022,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.65,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-      return new THREE.Points(geo, mat);
-    }
-
-    function buildSommelierHologram(wine) {
-      const root = new THREE.Group();
-      const cardW = 1.04;
-      const cardH = 1.43;
-
-      // Soft radial additive light-halo behind hologram (NO hard rectangular edge!)
-      const haloCanvas = document.createElement("canvas");
-      haloCanvas.width = 512;
-      haloCanvas.height = 512;
-      const hCtx = haloCanvas.getContext("2d");
-      const hGrad = hCtx.createRadialGradient(256, 256, 40, 256, 256, 250);
-      hGrad.addColorStop(0.0, "rgba(218, 36, 88, 0.34)");
-      hGrad.addColorStop(0.45, "rgba(126, 232, 250, 0.12)");
-      hGrad.addColorStop(0.78, "rgba(160, 26, 72, 0.05)");
-      hGrad.addColorStop(1.0, "rgba(0, 0, 0, 0.0)");
-      hCtx.fillStyle = hGrad;
-      hCtx.fillRect(0, 0, 512, 512);
-      const haloTex = new THREE.CanvasTexture(haloCanvas);
-      const haloGeo = new THREE.PlaneGeometry(cardW * 1.48, cardH * 1.38);
-      const haloMat = new THREE.MeshBasicMaterial({
-        map: haloTex,
-        transparent: true,
-        opacity: 0.72,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const halo = new THREE.Mesh(haloGeo, haloMat);
-      halo.position.z = -0.025;
-      root.add(halo);
-
-      // Primary see-through frosted glass hologram plane
-      const cardTex = createHologramGlassTexture(wine);
-      const frontGeo = new THREE.PlaneGeometry(cardW, cardH);
-      const frontMat = new THREE.MeshBasicMaterial({
-        map: cardTex,
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const front = new THREE.Mesh(frontGeo, frontMat);
-      front.position.z = 0.0;
-      root.add(front);
-
-      // Animated holographic iridescent sheen + scanline shader plane
-      const holoShaderMat = createHologramShaderMaterial();
-      const sheenPlane = new THREE.Mesh(new THREE.PlaneGeometry(cardW * 0.96, cardH * 0.96), holoShaderMat);
-      sheenPlane.position.z = 0.005;
-      root.add(sheenPlane);
-
-      // Subtle glowing perimeter light-wireframe (hollow — preserves full transparency from side angles)
-      const edgeFrameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(cardW, cardH, 0.018));
-      const edgeFrameMat = new THREE.LineBasicMaterial({
-        color: 0xffe3a8,
-        transparent: true,
-        opacity: 0.65,
-        blending: THREE.AdditiveBlending
-      });
-      const edgeFrame = new THREE.LineSegments(edgeFrameGeo, edgeFrameMat);
-      edgeFrame.position.z = 0.0;
-      root.add(edgeFrame);
-
-      // Subtle secondary cyan light-wireframe shifted slightly behind for holographic parallax
-      const cyanFrame = new THREE.LineSegments(
-        edgeFrameGeo,
-        new THREE.LineBasicMaterial({
-          color: 0x7ee8fa,
-          transparent: true,
-          opacity: 0.34,
-          blending: THREE.AdditiveBlending
-        })
+      // Gold neck ring band
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.0385, 0.0385, 0.012, 40),
+        new THREE.MeshStandardMaterial({ color: 0xd9b872, metalness: 0.85, roughness: 0.25 })
       );
-      cyanFrame.position.z = -0.014;
-      cyanFrame.scale.set(1.015, 1.012, 1);
-      root.add(cyanFrame);
+      band.position.y = 0.58;
+      bottle.add(band);
 
-      // Rotating holographic 3D Bordeaux wine glass floating cleanly off the top-right edge
-      const wineGlass = buildHolographicWineGlass();
-      wineGlass.position.set(0.57, 0.44, 0.08);
-      root.add(wineGlass);
+      // Curved front Château label (+0.002 radius to avoid Z-fighting)
+      const labelTex = createBottleLabelTexture(wine);
+      const labelGeo = new THREE.CylinderGeometry(0.1072, 0.1072, 0.20, 36, 1, true, -Math.PI * 0.48, Math.PI * 0.96);
+      const labelMat = new THREE.MeshStandardMaterial({
+        map: labelTex,
+        roughness: 0.72,
+        metalness: 0.04
+      });
+      const labelMesh = new THREE.Mesh(labelGeo, labelMat);
+      labelMesh.position.y = 0.22;
+      bottle.add(labelMesh);
 
-      // Floating holographic motes
-      const particles = buildFloatingParticles();
-      root.add(particles);
+      // Center pivot cleanly
+      bottle.position.y = -0.35;
+      const pivot = new THREE.Group();
+      pivot.add(bottle);
+      pivot.scale.setScalar(0.92);
+      return pivot;
+    }
 
-      // === LIGHT-PROJECTED 3D TASTE PROFILE STAGE ===
-      const stageY = 0.008;
-      const stageGroup = new THREE.Group();
-      stageGroup.position.set(0, stageY, 0.032);
-      root.add(stageGroup);
+    function buildSpatialGlassCard(wine) {
+      const root = new THREE.Group();
+      // Exact 1:1 twin dimensions matching marker.png (1024 × 1400)
+      const cardW = 1.0;
+      const cardH = 1400 / 1024; // 1.367
 
-      // Rotating delicate holographic compass reticle behind radar
-      const accentRingGeo = new THREE.RingGeometry(0.205, 0.212, 64);
-      const accentRingMat = new THREE.MeshBasicMaterial({
-        color: 0x7ee8fa,
+      const tasteTex = createTasteSlideTexture(wine);
+      const bottleTex = createBottleSlideTexture(wine);
+
+      const cardMat = new THREE.MeshBasicMaterial({
+        map: tasteTex,
         transparent: true,
-        opacity: 0.42,
-        blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide
       });
-      const accentRing = new THREE.Mesh(accentRingGeo, accentRingMat);
-      accentRing.position.z = 0.006;
-      stageGroup.add(accentRing);
+      const glassPlane = new THREE.Mesh(new THREE.PlaneGeometry(cardW, cardH), cardMat);
+      glassPlane.position.z = 0;
+      glassPlane.userData.interactiveCard = true;
+      root.add(glassPlane);
 
-      // === MODE 1: LUMINOUS 3D HOLOGRAPHIC RADAR ===
-      const radarGroup = new THREE.Group();
+      // === SLIDE 1: Glossy Ruby 3D Extruded Taste Radar ===
+      const tasteGroup = new THREE.Group();
+      tasteGroup.position.set(0, 0.005, 0.025);
+
       const axes = wine.taste_profile;
       const count = axes.length;
-      const maxR = 0.168;
-      const gridZ = 0.018;
+      const maxR = 0.195;
 
+      // Delicate silver-white concentric pentagons
       for (let lvl = 1; lvl <= 5; lvl++) {
         const r = (maxR * lvl) / 5;
         const pts = [];
         for (let i = 0; i <= count; i++) {
           const ang = Math.PI / 2 - (i % count) * ((Math.PI * 2) / count);
-          pts.push(new THREE.Vector3(Math.cos(ang) * r, Math.sin(ang) * r, gridZ));
+          pts.push(new THREE.Vector3(Math.cos(ang) * r, Math.sin(ang) * r, 0.01));
         }
-        const geo = new THREE.BufferGeometry().setFromPoints(pts);
-        const mat = new THREE.LineBasicMaterial({
-          color: lvl === 5 ? 0xffe3a8 : 0x7ee8fa,
-          transparent: true,
-          opacity: lvl === 5 ? 0.80 : 0.26,
-          blending: THREE.AdditiveBlending
-        });
-        radarGroup.add(new THREE.Line(geo, mat));
+        tasteGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(pts),
+          new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: lvl === 5 ? 0.65 : 0.24 })
+        ));
       }
 
       for (let i = 0; i < count; i++) {
         const ang = Math.PI / 2 - i * ((Math.PI * 2) / count);
-        const spokeGeo = new THREE.BufferGeometry().setFromPoints([
-          new THREE.Vector3(0, 0, gridZ),
-          new THREE.Vector3(Math.cos(ang) * maxR, Math.sin(ang) * maxR, gridZ)
-        ]);
-        radarGroup.add(new THREE.Line(spokeGeo, new THREE.LineBasicMaterial({
-          color: 0xffe3a8,
-          transparent: true,
-          opacity: 0.44,
-          blending: THREE.AdditiveBlending
-        })));
+        tasteGroup.add(new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, 0, 0.01),
+            new THREE.Vector3(Math.cos(ang) * maxR, Math.sin(ang) * maxR, 0.01)
+          ]),
+          new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.30 })
+        ));
       }
 
-      // Luminous translucent extruded ruby prism
-      const polyShape = new THREE.Shape();
-      const polyPts2D = [];
+      // Glossy extruded ruby-glass taste polygon
+      const shape = new THREE.Shape();
+      const polyPts = [];
       for (let i = 0; i < count; i++) {
         const ang = Math.PI / 2 - i * ((Math.PI * 2) / count);
-        const frac = Math.max(0.16, axes[i].score / axes[i].max);
+        const frac = Math.max(0.18, axes[i].score / axes[i].max);
         const px = Math.cos(ang) * maxR * frac;
         const py = Math.sin(ang) * maxR * frac;
-        polyPts2D.push({ px, py, ang, frac, axis: axes[i] });
-        if (i === 0) polyShape.moveTo(px, py);
-        else polyShape.lineTo(px, py);
+        polyPts.push({ px, py, ang, frac, axis: axes[i] });
+        if (i === 0) shape.moveTo(px, py);
+        else shape.lineTo(px, py);
       }
-      polyShape.closePath();
+      shape.closePath();
 
-      const extrudeDepth = 0.068;
+      const extrudeDepth = 0.058;
       const bevelThick = 0.012;
-      const polyGeo = new THREE.ExtrudeGeometry(polyShape, {
+      const polyGeo = new THREE.ExtrudeGeometry(shape, {
         depth: extrudeDepth,
         bevelEnabled: true,
-        bevelSegments: 2,
+        bevelSegments: 3,
         steps: 1,
         bevelSize: 0.008,
         bevelThickness: bevelThick
       });
 
-      const holoRubyMat = new THREE.MeshBasicMaterial({
-        color: 0xe82158,
+      const rubyGlassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xa4173c,
+        emissive: 0x3b0716,
+        emissiveIntensity: 0.38,
+        metalness: 0.08,
+        roughness: 0.14,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
         transparent: true,
-        opacity: 0.40,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide
+        opacity: 0.88
       });
-      const polyMesh = new THREE.Mesh(polyGeo, holoRubyMat);
-      polyMesh.position.z = gridZ + bevelThick + 0.004;
-      radarGroup.add(polyMesh);
+      const polyMesh = new THREE.Mesh(polyGeo, rubyGlassMat);
+      polyMesh.position.z = 0.015;
+      tasteGroup.add(polyMesh);
 
-      // Glowing wireframe edges of extruded ruby prism
-      const polyWire = new THREE.LineSegments(
-        new THREE.EdgesGeometry(polyGeo, 18),
-        new THREE.LineBasicMaterial({
-          color: 0xffdca0,
-          transparent: true,
-          opacity: 0.85,
-          blending: THREE.AdditiveBlending
-        })
-      );
-      polyWire.position.copy(polyMesh.position);
-      radarGroup.add(polyWire);
+      // Subtle glossy white node pearls + clean borderless labels directly on glass
+      const topZ = 0.015 + bevelThick * 2 + extrudeDepth + 0.006;
+      const outlinePts = polyPts.map(p => new THREE.Vector3(p.px, p.py, topZ));
+      outlinePts.push(outlinePts[0].clone());
+      tasteGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(outlinePts),
+        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.86 })
+      ));
 
-      // Glowing laser pin columns & light orbs at each axis vertex
-      const topZ = gridZ + bevelThick * 2 + extrudeDepth + 0.008;
-      const pinGeo = new THREE.CylinderGeometry(0.005, 0.007, 1, 12);
-      pinGeo.rotateX(Math.PI / 2);
-      const pinMat = new THREE.MeshBasicMaterial({
-        color: 0xffe3a8,
-        transparent: true,
-        opacity: 0.85,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-      const nodeGeo = new THREE.SphereGeometry(0.016, 16, 16);
-      const nodeMat = new THREE.MeshBasicMaterial({
+      const pearlGeo = new THREE.SphereGeometry(0.014, 18, 18);
+      const pearlMat = new THREE.MeshPhysicalMaterial({
         color: 0xffffff,
-        transparent: true,
-        opacity: 0.95,
-        blending: THREE.AdditiveBlending
+        roughness: 0.12,
+        clearcoat: 1.0,
+        metalness: 0.1
       });
+      polyPts.forEach((p, idx) => {
+        const pearl = new THREE.Mesh(pearlGeo, pearlMat);
+        pearl.position.set(p.px, p.py, topZ);
+        tasteGroup.add(pearl);
 
-      polyPts2D.forEach((p, idx) => {
-        const pinLen = 0.05 + p.frac * 0.132;
-        const pin = new THREE.Mesh(pinGeo, pinMat);
-        pin.scale.set(1, 1, pinLen);
-        pin.position.set(p.px, p.py, gridZ + pinLen / 2);
-        radarGroup.add(pin);
-
-        const node = new THREE.Mesh(nodeGeo, nodeMat);
-        node.position.set(p.px, p.py, gridZ + pinLen);
-        radarGroup.add(node);
-
-        const labelR = idx === 0 ? maxR + 0.056 : (idx === 1 || idx === 4 ? maxR + 0.115 : maxR + 0.068);
+        const labelR = idx === 0 ? maxR + 0.068 : (idx === 1 || idx === 4 ? maxR + 0.122 : maxR + 0.085);
         const lx = Math.cos(p.ang) * labelR;
-        const ly = Math.sin(p.ang) * labelR + (idx === 0 ? -0.006 : (idx === 2 || idx === 3 ? 0.008 : 0));
-        const label = createLabelSprite(p.axis.short_label, `${p.axis.score}/${p.axis.max}`, "#ffe3a8", 0.19, 0.070);
-        label.position.set(lx, ly, topZ + 0.012);
-        radarGroup.add(label);
+        const ly = Math.sin(p.ang) * labelR + (idx === 0 ? -0.014 : (idx === 2 || idx === 3 ? 0.006 : 0));
+        const lbl = createCleanLabelSprite(p.axis.short_label, `${p.axis.score}/5`, 0.21, 0.078);
+        lbl.position.set(lx, ly, topZ + 0.006);
+        tasteGroup.add(lbl);
       });
 
-      stageGroup.add(radarGroup);
+      root.add(tasteGroup);
 
-      // === MODE 2: LUMINOUS HOLOGRAPHIC COLUMNS ===
-      const barsGroup = new THREE.Group();
-      barsGroup.visible = false;
+      // === SLIDE 2: Glossy Rotating 3D Bordeaux Wine Bottle ===
+      const bottleGroup = new THREE.Group();
+      bottleGroup.visible = false;
+      bottleGroup.position.set(0, 0.055, 0.14);
+      const bottleModel = buildGlossyBordeauxBottle(wine);
+      bottleGroup.add(bottleModel);
+      // Start Slide 2 bottle slightly angled toward the front so the château label greets the viewer
+      bottleModel.rotation.y = 0.25;
+      root.add(bottleGroup);
 
-      const shelfY = -0.13;
-      const shelfW = 0.72;
-      const shelfGeo = new THREE.BoxGeometry(shelfW, 0.012, 0.13);
-      const shelf = new THREE.Mesh(shelfGeo, new THREE.MeshBasicMaterial({
-        color: 0xffe3a8,
-        transparent: true,
-        opacity: 0.45,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      }));
-      shelf.position.set(0, shelfY, 0.062);
-      barsGroup.add(shelf);
-      const shelfWire = new THREE.LineSegments(
-        new THREE.EdgesGeometry(shelfGeo),
-        new THREE.LineBasicMaterial({ color: 0x7ee8fa, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending })
-      );
-      shelfWire.position.copy(shelf.position);
-      barsGroup.add(shelfWire);
-
-      const maxBarH = 0.285;
-      const spacing = 0.138;
-      axes.forEach((ax, i) => {
-        const bx = (i - (count - 1) / 2) * spacing;
-        const frac = ax.score / ax.max;
-        const bh = Math.max(0.045, maxBarH * frac);
-
-        const colGeo = new THREE.BoxGeometry(0.074, bh, 0.082);
-        const colMesh = new THREE.Mesh(colGeo, new THREE.MeshBasicMaterial({
-          color: 0xe82158,
-          transparent: true,
-          opacity: 0.46,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          side: THREE.DoubleSide
-        }));
-        colMesh.position.set(bx, shelfY + 0.008 + bh / 2, 0.066);
-        barsGroup.add(colMesh);
-
-        const colWire = new THREE.LineSegments(
-          new THREE.EdgesGeometry(colGeo),
-          new THREE.LineBasicMaterial({
-            color: 0xffdca0,
-            transparent: true,
-            opacity: 0.88,
-            blending: THREE.AdditiveBlending
-          })
-        );
-        colWire.position.copy(colMesh.position);
-        barsGroup.add(colWire);
-
-        const capGeo = new THREE.BoxGeometry(0.080, 0.009, 0.088);
-        const cap = new THREE.Mesh(capGeo, new THREE.MeshBasicMaterial({
-          color: 0xffe3a8,
-          transparent: true,
-          opacity: 0.80,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        }));
-        cap.position.set(bx, shelfY + 0.008 + bh + 0.005, 0.066);
-        barsGroup.add(cap);
-
-        const valSprite = createLabelSprite(`${ax.score}/5`, "", "#ffe3a8", 0.125, 0.056);
-        valSprite.position.set(bx, shelfY + 0.054 + bh, 0.115);
-        barsGroup.add(valSprite);
-
-        const nameSprite = createLabelSprite(ax.short_label, "", "#7ee8fa", 0.132, 0.052);
-        nameSprite.position.set(bx, shelfY - 0.058, 0.11);
-        barsGroup.add(nameSprite);
-      });
-
-      stageGroup.add(barsGroup);
+      let currentSlide = 0;
+      function setSlide(idx) {
+        currentSlide = idx === 1 ? 1 : 0;
+        cardMat.map = currentSlide === 0 ? tasteTex : bottleTex;
+        cardMat.needsUpdate = true;
+        tasteGroup.visible = currentSlide === 0;
+        bottleGroup.visible = currentSlide === 1;
+        toggleSlideBtn.textContent = currentSlide === 0 ? "3D Пляшка" : "Профіль смаку";
+      }
 
       return {
         root,
-        stageGroup,
-        accentRing,
-        radarGroup,
-        barsGroup,
-        wineGlass,
-        particles,
-        holoShaderMat,
-        setMode(mode) {
-          const showBars = mode === "bars";
-          radarGroup.visible = !showBars;
-          barsGroup.visible = showBars;
-          accentRing.visible = !showBars;
-        },
+        glassPlane,
+        tasteGroup,
+        bottleGroup,
+        bottleModel,
+        getSlide: () => currentSlide,
+        setSlide,
+        toggleSlide: () => setSlide(currentSlide === 0 ? 1 : 0),
         update(t) {
-          holoShaderMat.uniforms.uTime.value = t;
-          accentRing.rotation.z = t * 0.18;
-          wineGlass.rotation.y = t * 0.72;
-          wineGlass.position.y = 0.44 + Math.sin(t * 2.0) * 0.014;
-          particles.rotation.z = Math.sin(t * 0.25) * 0.06;
+          bottleModel.rotation.y = Math.sin(t * 0.55) * 0.65;
+          bottleModel.position.y = Math.sin(t * 1.4) * 0.012;
         }
       };
     }
 
+    function addStudioLights(scene) {
+      scene.add(new THREE.AmbientLight(0xffffff, 0.92));
+      const key = new THREE.DirectionalLight(0xffffff, 1.85);
+      key.position.set(2.2, 3.2, 3.8);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0xeef3ff, 1.25);
+      rim.position.set(-2.6, 1.8, 2.2);
+      scene.add(rim);
+      const back = new THREE.DirectionalLight(0xffe6eb, 0.65);
+      back.position.set(0.4, -0.8, -2.5);
+      scene.add(back);
+    }
+
+    function bindCardTap(domEl, camera, glassCard) {
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downX = 0, downY = 0;
+
+      domEl.addEventListener("pointerdown", e => {
+        downX = e.clientX;
+        downY = e.clientY;
+      });
+      domEl.addEventListener("pointerup", e => {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) return;
+        const rect = domEl.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObject(glassCard.glassPlane, false);
+        if (hits.length > 0) glassCard.toggleSlide();
+      });
+    }
+
     async function runDemoMode(wine) {
       demoCaptionEl.style.display = "block";
-      statusTextEl.textContent = "Прев'ю голограми (напівпрозора проекція)";
+      statusPillEl.textContent = "Прев'ю · скляна голограма";
       statusDotEl.classList.add("active");
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 50);
+      const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 50);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.1;
+      renderer.toneMappingExposure = 1.08;
       stageEl.appendChild(renderer.domElement);
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      addStudioLights(scene);
 
       // Physical neck-tag card (left)
       const texLoader = new THREE.TextureLoader();
@@ -1234,12 +1010,12 @@
       markerTex.colorSpace = THREE.SRGBColorSpace;
       markerTex.anisotropy = 8;
 
+      const mW = 1.0;
+      const mH = 1400 / 1024;
       const markerGroup = new THREE.Group();
-      const mW = 1.02;
-      const mH = 1.02 * (1400 / 1024);
       const tagSlab = new THREE.Mesh(
         new THREE.BoxGeometry(mW, mH, 0.018),
-        new THREE.MeshBasicMaterial({ color: 0x160f12 })
+        new THREE.MeshStandardMaterial({ color: 0x1a1417, roughness: 0.65 })
       );
       tagSlab.position.z = -0.009;
       markerGroup.add(tagSlab);
@@ -1251,14 +1027,14 @@
       markerGroup.add(tagFront);
       scene.add(markerGroup);
 
-      // Luminous translucent hologram (right — floats cleanly beside physical tag)
-      const hologram = buildSommelierHologram(wine);
-      scene.add(hologram.root);
+      // 1:1 twin frosted glass card directly beside marker (exact Tonio layout!)
+      const glassCard = buildSpatialGlassCard(wine);
+      scene.add(glassCard.root);
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
-      controls.minDistance = 1.4;
+      controls.minDistance = 1.5;
       controls.maxDistance = 8.0;
 
       function fitCamera() {
@@ -1268,43 +1044,38 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
 
         if (aspect < 0.82) {
-          markerGroup.position.set(0, -0.58, 0);
+          // Mobile portrait: fit 1:1 twin side-by-side cleanly inside narrow viewport
+          markerGroup.position.set(-0.35, 0.08, 0);
           markerGroup.rotation.y = 0.0;
-          markerGroup.scale.setScalar(0.56);
-          hologram.root.position.set(0, 0.44, 0.06);
-          hologram.root.rotation.y = 0.0;
-          hologram.root.scale.setScalar(0.75);
-          camera.position.set(0.0, 0.06, 4.4);
-          controls.target.set(0, -0.05, 0);
+          markerGroup.scale.setScalar(0.64);
+          glassCard.root.position.set(0.35, 0.08, 0.02);
+          glassCard.root.rotation.y = 0.0;
+          glassCard.root.scale.setScalar(0.64);
+          camera.position.set(0.0, 0.06, 5.45);
+          controls.target.set(0, 0.0, 0);
         } else {
-          markerGroup.position.set(-0.62, 0.05, -0.04);
-          markerGroup.rotation.y = 0.08;
+          // Desktop: exact 1:1 twin side-by-side (Tonio 00:00 / 00:10 framing)
+          markerGroup.position.set(-0.54, 0.05, 0);
+          markerGroup.rotation.y = 0.04;
           markerGroup.scale.setScalar(1.0);
-          hologram.root.position.set(0.62, 0.05, 0.08);
-          hologram.root.rotation.y = -0.09;
-          hologram.root.scale.setScalar(1.0);
-          camera.position.set(0.42, 0.20, 3.30);
-          controls.target.set(0, -0.04, 0);
+          glassCard.root.position.set(0.52, 0.05, 0.03);
+          glassCard.root.rotation.y = -0.04;
+          glassCard.root.scale.setScalar(1.0);
+          camera.position.set(0.18, 0.14, 3.05);
+          controls.target.set(0, -0.02, 0);
         }
         controls.update();
       }
       fitCamera();
       window.addEventListener("resize", fitCamera);
 
-      let vizMode = "radar";
-      toggleVizBtn.addEventListener("click", () => {
-        vizMode = vizMode === "radar" ? "bars" : "radar";
-        hologram.setMode(vizMode);
-        toggleVizBtn.textContent = vizMode === "radar" ? "Голограма: Стовпчики" : "Голограма: Радар";
-      });
+      toggleSlideBtn.addEventListener("click", () => glassCard.toggleSlide());
+      bindCardTap(renderer.domElement, camera, glassCard);
 
       const clock = new THREE.Clock();
       function animate() {
         requestAnimationFrame(animate);
-        const t = clock.getElapsedTime();
-        const baseY = window.innerWidth / window.innerHeight < 0.82 ? 0.44 : 0.05;
-        hologram.root.position.y = baseY + Math.sin(t * 1.4) * 0.016;
-        hologram.update(t);
+        glassCard.update(clock.getElapsedTime());
         controls.update();
         renderer.render(scene, camera);
       }
@@ -1312,12 +1083,12 @@
     }
 
     async function runLiveArMode(wine) {
-      statusTextEl.textContent = "Запуск AR-камери...";
+      statusPillEl.textContent = "Запуск камери...";
 
       if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
         overlayTitle.textContent = "Потрібен HTTPS";
         overlayDesc.innerHTML =
-          "Мобільний браузер блокує камеру на <code>http://</code>. Відкрийте по <strong>HTTPS</strong> або перейдіть у <strong>прев'ю голограми</strong>.";
+          "Мобільний браузер блокує камеру на <code>http://</code>. Відкрийте по <strong>HTTPS</strong> або перейдіть у <strong>прев'ю</strong>.";
         fallbackOverlay.classList.add("visible");
         return;
       }
@@ -1335,51 +1106,45 @@
 
         const { renderer, scene, camera } = mindarThree;
         renderer.outputColorSpace = THREE.SRGBColorSpace;
-
-        scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        addStudioLights(scene);
 
         const anchor = mindarThree.addAnchor(0);
-        const hologram = buildSommelierHologram(wine);
-        hologram.root.position.set(1.08, 0, 0.06);
-        hologram.root.scale.setScalar(0.95);
-        anchor.group.add(hologram.root);
+        const glassCard = buildSpatialGlassCard(wine);
+        // Starts tucked behind physical tag, slides smoothly out to exact twin right edge!
+        glassCard.root.position.set(0.20, 0, 0.02);
+        anchor.group.add(glassCard.root);
 
         let targetVisible = false;
-        let popProgress = 0;
+        let slideProgress = 0;
 
         anchor.onTargetFound = () => {
           targetVisible = true;
-          popProgress = 0;
+          slideProgress = 0;
           statusDotEl.classList.add("active");
-          statusTextEl.textContent = "Бірку знайдено · Голограма активна";
+          statusPillEl.textContent = "Бірку знайдено · торкніться картки";
         };
         anchor.onTargetLost = () => {
           targetVisible = false;
           statusDotEl.classList.remove("active");
-          statusTextEl.textContent = "Наведіть камеру на бірку";
+          statusPillEl.textContent = "Наведіть камеру на бірку";
         };
 
-        let vizMode = "radar";
-        toggleVizBtn.addEventListener("click", () => {
-          vizMode = vizMode === "radar" ? "bars" : "radar";
-          hologram.setMode(vizMode);
-          toggleVizBtn.textContent = vizMode === "radar" ? "Голограма: Стовпчики" : "Голограма: Радар";
-        });
+        toggleSlideBtn.addEventListener("click", () => glassCard.toggleSlide());
+        bindCardTap(renderer.domElement, camera, glassCard);
 
         await mindarThree.start();
-        statusTextEl.textContent = "Наведіть камеру на бірку";
+        statusPillEl.textContent = "Наведіть камеру на бірку";
 
         const clock = new THREE.Clock();
         renderer.setAnimationLoop(() => {
           const dt = Math.min(clock.getDelta(), 0.05);
-          const t = clock.elapsedTime;
-          if (targetVisible && popProgress < 1) {
-            popProgress = Math.min(1, popProgress + dt * 3.8);
-            const ease = 1 - Math.pow(1 - popProgress, 3);
-            hologram.root.scale.setScalar(0.65 + 0.30 * ease);
+          if (targetVisible && slideProgress < 1) {
+            slideProgress = Math.min(1, slideProgress + dt * 2.4);
+            const ease = 1 - Math.pow(1 - slideProgress, 3);
+            glassCard.root.position.x = 0.22 + (1.04 - 0.22) * ease;
           }
-          hologram.root.position.y = Math.sin(t * 1.6) * 0.015;
-          hologram.update(t);
+          glassCard.update(clock.elapsedTime);
           renderer.render(scene, camera);
         });
       } catch (err) {
@@ -1387,7 +1152,7 @@
         overlayTitle.textContent = "Камеру не запущено";
         overlayDesc.innerHTML =
           `Не вдалося увімкнути WebAR-камеру (${String(err?.message || err)}). ` +
-          `Перевірте дозвіл на камеру або перейдіть у <strong>прев'ю голограми</strong>.`;
+          `Перевірте дозвіл або відкрийте <strong>прев'ю</strong>.`;
         fallbackOverlay.classList.add("visible");
       }
     }
