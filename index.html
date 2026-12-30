@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Alcomag AR Сомельє — Chateau Pontet Barrail (3D Профіль смаку)</title>
+  <style>
+    :root {
+      --obsidian: #110b0e;
+      --surface: rgba(20, 12, 16, 0.78);
+      --surface-solid: #180f13;
+      --ruby: #9e1b3b;
+      --ruby-hover: #b82348;
+      --gold: #d4af6a;
+      --gold-soft: rgba(212, 175, 106, 0.36);
+      --cream: #f5efe6;
+      --muted: #cabcb0;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #2a111a 0%, #160c10 55%, #0d080a 100%);
+      color: var(--cream);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* MindAR creates video + canvas inside #stage */
+    #stage video {
+      object-fit: cover !important;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      padding-top: max(12px, env(safe-area-inset-top));
+      pointer-events: none;
+    }
+
+    .hud-top > * { pointer-events: auto; }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--gold-soft);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ruby);
+      box-shadow: 0 0 10px var(--ruby);
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+
+    .brand-dot.active {
+      background: #47d17b;
+      box-shadow: 0 0 10px #47d17b;
+    }
+
+    .status-pill {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(245, 239, 230, 0.16);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      color: var(--cream);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 48vw;
+    }
+
+    .mode-btn {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--gold-soft);
+      color: var(--cream);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .mode-btn:hover {
+      background: rgba(158, 27, 59, 0.35);
+      border-color: var(--gold);
+    }
+
+    /* Helper caption in demo mode */
+    .demo-caption {
+      position: fixed;
+      top: 58px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      text-align: center;
+      padding: 0 16px;
+      width: 100%;
+    }
+
+    /* Bottom Conversion HUD */
+    .hud-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      padding: 12px 14px;
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(13, 8, 10, 0.88) 0%, rgba(13, 8, 10, 0.38) 65%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .hud-bottom > * { pointer-events: auto; }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: min(100%, 420px);
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, #a71e40 0%, #7d152f 100%);
+      color: #fff;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+      box-shadow: 0 10px 28px rgba(158, 27, 59, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .cta-primary:hover {
+      background: linear-gradient(135deg, #bc244a 0%, #8c1936 100%);
+      transform: translateY(-1px);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: min(100%, 420px);
+    }
+
+    .btn-ghost {
+      flex: 1 1 140px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 11px;
+      border: 1px solid rgba(212, 175, 106, 0.42);
+      background: rgba(24, 15, 19, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: var(--cream);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--gold);
+      background: rgba(45, 23, 31, 0.92);
+    }
+
+    /* Overlay for camera fallback / loading */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(13, 8, 10, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .overlay.visible { display: flex; }
+
+    .overlay-card {
+      width: min(100%, 410px);
+      background: var(--surface-solid);
+      border: 1px solid var(--gold-soft);
+      border-radius: 18px;
+      padding: 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    .overlay-card h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--gold);
+    }
+
+    .overlay-card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .overlay-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 600px) {
+      .brand-pill { font-size: 10.5px; padding: 6px 10px; }
+      .status-pill { display: none; }
+      .mode-btn { font-size: 11px; padding: 6px 11px; }
+      .demo-caption { display: none !important; }
+      .cta-primary { font-size: 14.5px; padding: 12px 16px; }
+      .btn-ghost { font-size: 12px; padding: 8px 10px; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+        "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <header class="hud-top">
+    <div class="brand-pill">
+      <span class="brand-dot" id="status-dot"></span>
+      <span>ALCOMAG · AR СОМЕЛЬЄ</span>
+    </div>
+    <div class="status-pill" id="status-text">Ініціалізація...</div>
+    <button class="mode-btn" id="mode-switch">3D Прев'ю</button>
+  </header>
+
+  <div class="demo-caption" id="demo-caption" style="display:none;">
+    Обертайте сцену мишею або пальцем, щоб побачити 3D-об'єм профілю смаку поруч із біркою
+  </div>
+
+  <footer class="hud-bottom">
+    <a class="cta-primary" id="buy-cta" href="https://alcomag.ua/ua/chateau-pontet-barrail-medoc-cru-bourgeois-krasnoe-0-75-l/?utm_source=ar_necktag&amp;utm_medium=offline_store&amp;utm_campaign=wine_700plus_pilot" target="_blank" rel="noopener">
+      Купити на alcomag.ua — 749 ₴ ↗
+    </a>
+    <div class="controls-row">
+      <button class="btn-ghost" id="toggle-viz">3D Стовпчики</button>
+      <a class="btn-ghost" href="./printable_neck_tag.html">Бірка для друку</a>
+    </div>
+  </footer>
+
+  <div class="overlay" id="fallback-overlay">
+    <div class="overlay-card">
+      <h2 id="overlay-title">Потрібен доступ до камери</h2>
+      <p id="overlay-desc">
+        Для живого AR-трекінгу відкрийте сторінку по <strong>HTTPS</strong> та дозвольте доступ до камери.
+        Або відкрийте інтерактивне <strong>3D Прев'ю</strong> без камери.
+      </p>
+      <div class="overlay-actions">
+        <button class="cta-primary" style="width:100%;" id="overlay-demo-btn">Відкрити 3D Прев'ю</button>
+        <a class="btn-ghost" href="./printable_neck_tag.html">Відкрити бірку для друку</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const FALLBACK_WINE = {
+      title: "Chateau Pontet Barrail",
+      subtitle: "Médoc Cru Bourgeois",
+      producer: "Maison Bouey",
+      country: "Франція",
+      region: "Бордо",
+      style: "Червоне сухе",
+      abv: "13,5%",
+      volume: "0.75 л",
+      price_uah: 749,
+      old_price_uah: 865,
+      savings_uah: 116,
+      serving_temp: "18 °C",
+      product_url: "https://alcomag.ua/ua/chateau-pontet-barrail-medoc-cru-bourgeois-krasnoe-0-75-l/?utm_source=ar_necktag&utm_medium=offline_store&utm_campaign=wine_700plus_pilot",
+      domain_label: "alcomag.ua",
+      taste_profile: [
+        { key: "body", label: "Тіло", short_label: "Тіло", score: 5, max: 5, note: "Повнотіле" },
+        { key: "tannins", label: "Таніни", short_label: "Таніни", score: 5, max: 5, note: "Важкі таніни" },
+        { key: "acidity", label: "Кислотність", short_label: "Кислот.", score: 3, max: 5, note: "Помірна" },
+        { key: "sweetness", label: "Солодкість", short_label: "Солод.", score: 1, max: 5, note: "Сухе" },
+        { key: "oak", label: "Дуб і прянощі", short_label: "Дуб", score: 4, max: 5, note: "Дуб, кедр, трюфель" }
+      ],
+      aromas: ["Ожина", "Чорна смородина", "Кава", "Смажений дуб", "Кедр", "Трюфель"],
+      pairings: ["Стейк", "Шашлик", "Страви на грилі"]
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const isDemo = params.get("demo") === "1";
+
+    const stageEl = document.getElementById("stage");
+    const statusTextEl = document.getElementById("status-text");
+    const statusDotEl = document.getElementById("status-dot");
+    const modeSwitchBtn = document.getElementById("mode-switch");
+    const demoCaptionEl = document.getElementById("demo-caption");
+    const buyCtaEl = document.getElementById("buy-cta");
+    const toggleVizBtn = document.getElementById("toggle-viz");
+    const fallbackOverlay = document.getElementById("fallback-overlay");
+    const overlayTitle = document.getElementById("overlay-title");
+    const overlayDesc = document.getElementById("overlay-desc");
+    const overlayDemoBtn = document.getElementById("overlay-demo-btn");
+
+    modeSwitchBtn.textContent = isDemo ? "AR Камера" : "3D Прев'ю";
+    modeSwitchBtn.addEventListener("click", () => {
+      const next = new URL(window.location.href);
+      if (isDemo) next.searchParams.delete("demo");
+      else next.searchParams.set("demo", "1");
+      window.location.href = next.toString();
+    });
+
+    overlayDemoBtn.addEventListener("click", () => {
+      const next = new URL(window.location.href);
+      next.searchParams.set("demo", "1");
+      window.location.href = next.toString();
+    });
+
+    async function loadWineConfig() {
+      try {
+        const res = await fetch("./wine_config.json", { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch {
+        return FALLBACK_WINE;
+      }
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function createCardTexture(wine) {
+      const cw = 1024;
+      const ch = 1408;
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      const ctx = canvas.getContext("2d");
+
+      // Frosted dark Bordeaux glass background
+      const bg = ctx.createLinearGradient(0, 0, cw * 0.35, ch);
+      bg.addColorStop(0, "rgba(38, 17, 25, 0.96)");
+      bg.addColorStop(0.5, "rgba(18, 11, 15, 0.97)");
+      bg.addColorStop(1, "rgba(30, 14, 21, 0.96)");
+      drawRoundRect(ctx, 10, 10, cw - 20, ch - 20, 42);
+      ctx.fillStyle = bg;
+      ctx.fill();
+
+      // Subtle inner ruby ambient glow behind 3D stage
+      const glow = ctx.createRadialGradient(cw / 2, 665, 40, cw / 2, 665, 360);
+      glow.addColorStop(0, "rgba(158, 27, 59, 0.28)");
+      glow.addColorStop(1, "rgba(158, 27, 59, 0.0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(20, 300, cw - 40, 720);
+
+      // Gold double hairline border
+      drawRoundRect(ctx, 20, 20, cw - 40, ch - 40, 34);
+      ctx.strokeStyle = "rgba(212, 175, 106, 0.72)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      drawRoundRect(ctx, 36, 36, cw - 72, ch - 72, 24);
+      ctx.strokeStyle = "rgba(212, 175, 106, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Top header badge
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#d4af6a";
+      ctx.font = "700 28px 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("ALCOMAG  ·  3D ПРОФІЛЬ СМАКУ", cw / 2, 92);
+
+      // Hairline divider
+      ctx.strokeStyle = "rgba(212, 175, 106, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(96, 118);
+      ctx.lineTo(cw - 96, 118);
+      ctx.stroke();
+
+      // Wine Title & Subtitle
+      ctx.fillStyle = "#f5efe6";
+      ctx.font = "700 58px Georgia, 'Times New Roman', serif";
+      ctx.fillText(wine.title, cw / 2, 184);
+
+      ctx.fillStyle = "#e0c283";
+      ctx.font = "italic 34px Georgia, 'Times New Roman', serif";
+      ctx.fillText(`${wine.subtitle}  ·  ${wine.region}`, cw / 2, 232);
+
+      // Style & ABV pill line
+      ctx.fillStyle = "#cabcb0";
+      ctx.font = "600 27px 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`${wine.country}  ·  ${wine.style}  ·  ${wine.abv}  ·  ${wine.volume}`, cw / 2, 278);
+
+      // Price strip
+      const priceY = 338;
+      ctx.fillStyle = "#f5efe6";
+      ctx.font = "700 58px Georgia, 'Segoe UI', Arial, serif";
+      ctx.fillText(`${wine.price_uah} ₴`, cw / 2 - 110, priceY);
+
+      ctx.fillStyle = "#a38f94";
+      ctx.font = "400 32px 'Segoe UI', Arial, sans-serif";
+      const oldTxt = `${wine.old_price_uah} ₴`;
+      ctx.fillText(oldTxt, cw / 2 + 54, priceY - 6);
+      const oldW = ctx.measureText(oldTxt).width;
+      ctx.strokeStyle = "#b9284c";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cw / 2 + 54 - oldW / 2 - 4, priceY - 12);
+      ctx.lineTo(cw / 2 + 54 + oldW / 2 + 4, priceY - 22);
+      ctx.stroke();
+
+      // Savings pill
+      drawRoundRect(ctx, cw / 2 + 124, priceY - 40, 134, 46, 23);
+      ctx.fillStyle = "rgba(158, 27, 59, 0.85)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(212, 175, 106, 0.65)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.font = "700 24px 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`-${wine.savings_uah} ₴`, cw / 2 + 191, priceY - 9);
+
+      // Middle recessed dark glass stage for 3D Taste Profile
+      drawRoundRect(ctx, 74, 382, cw - 148, 560, 26);
+      ctx.fillStyle = "rgba(9, 5, 7, 0.66)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(212, 175, 106, 0.32)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(212, 175, 106, 0.72)";
+      ctx.font = "600 22px 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("ІНТЕРАКТИВНА 3D-ДЕГУСТАЦІЯ (5 ОСЕЙ)", cw / 2, 424);
+
+      // Aromas section
+      ctx.fillStyle = "#d4af6a";
+      ctx.font = "700 24px 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("БУКЕТ І АРОМАТИ", cw / 2, 996);
+
+      const drawChips = (items, y, bgCol, borderCol, textCol, fontStr) => {
+        ctx.font = fontStr;
+        const padX = 22;
+        const gap = 14;
+        const chipH = 48;
+        const widths = items.map(t => ctx.measureText(t).width + padX * 2);
+        const totalW = widths.reduce((a, b) => a + b, 0) + gap * (items.length - 1);
+        let x = (cw - totalW) / 2;
+        items.forEach((t, i) => {
+          const w = widths[i];
+          drawRoundRect(ctx, x, y, w, chipH, 24);
+          ctx.fillStyle = bgCol;
+          ctx.fill();
+          ctx.strokeStyle = borderCol;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = textCol;
+          ctx.textBaseline = "middle";
+          ctx.fillText(t, x + w / 2, y + chipH / 2 + 1);
+          x += w + gap;
+        });
+        ctx.textBaseline = "alphabetic";
+      };
+
+      const aromasRow1 = wine.aromas.slice(0, 3);
+      const aromasRow2 = wine.aromas.slice(3, 6);
+      drawChips(aromasRow1, 1018, "rgba(158, 27, 59, 0.36)", "rgba(212, 175, 106, 0.45)", "#f5efe6", "600 25px 'Segoe UI', Arial, sans-serif");
+      drawChips(aromasRow2, 1078, "rgba(158, 27, 59, 0.24)", "rgba(212, 175, 106, 0.35)", "#eadfd2", "600 25px 'Segoe UI', Arial, sans-serif");
+
+      // Divider
+      ctx.strokeStyle = "rgba(212, 175, 106, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(96, 1160);
+      ctx.lineTo(cw - 96, 1160);
+      ctx.stroke();
+
+      // Serving & Pairings row
+      ctx.fillStyle = "#d4af6a";
+      ctx.font = "700 23px 'Segoe UI', Arial, sans-serif";
+      ctx.fillText("ПОДАЧА ТА ГАСТРОПАРИ", cw / 2, 1204);
+
+      ctx.fillStyle = "#f5efe6";
+      ctx.font = "600 30px 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`Подача: ${wine.serving_temp}   ·   ${wine.pairings.join(" · ")}`, cw / 2, 1254);
+
+      // Footer
+      drawRoundRect(ctx, 170, 1294, cw - 340, 58, 29);
+      ctx.fillStyle = "rgba(158, 27, 59, 0.9)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(212, 175, 106, 0.85)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 28px 'Segoe UI', Arial, sans-serif";
+      ctx.fillText(`Замовити на ${wine.domain_label}  ↗`, cw / 2, 1332);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function createLabelSprite(line1, line2 = "", accent = "#d4af6a", scaleW = 0.28, scaleH = 0.095) {
+      const c = document.createElement("canvas");
+      c.width = 360;
+      c.height = 132;
+      const ctx = c.getContext("2d");
+
+      drawRoundRect(ctx, 8, 8, c.width - 16, c.height - 16, 24);
+      ctx.fillStyle = "rgba(15, 9, 12, 0.92)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(212, 175, 106, 0.72)";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if (line2) {
+        ctx.fillStyle = "#f5efe6";
+        ctx.font = "700 40px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText(line1, c.width / 2, 46);
+        ctx.fillStyle = accent;
+        ctx.font = "700 42px Georgia, 'Segoe UI', serif";
+        ctx.fillText(line2, c.width / 2, 92);
+      } else {
+        ctx.fillStyle = "#f5efe6";
+        ctx.font = "700 50px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText(line1, c.width / 2, c.height / 2 + 2);
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(scaleW, scaleH, 1);
+      sprite.renderOrder = 20;
+      return sprite;
+    }
+
+    function buildSommelierHologram(wine) {
+      const root = new THREE.Group();
+      const cardW = 1.04;
+      const cardH = 1.43;
+
+      // Subtle ruby halo behind glass card
+      const haloGeo = new THREE.PlaneGeometry(cardW * 1.12, cardH * 1.09);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: 0x7b1732,
+        transparent: true,
+        opacity: 0.13,
+        depthWrite: false
+      });
+      const halo = new THREE.Mesh(haloGeo, haloMat);
+      halo.position.z = -0.04;
+      root.add(halo);
+
+      // Dark glass backing slab (adds true 3D thickness from side angles)
+      const slabGeo = new THREE.BoxGeometry(cardW, cardH, 0.022);
+      const slabMat = new THREE.MeshStandardMaterial({
+        color: 0x180d12,
+        metalness: 0.45,
+        roughness: 0.35
+      });
+      const slab = new THREE.Mesh(slabGeo, slabMat);
+      slab.position.z = -0.011;
+      root.add(slab);
+
+      // High-DPI Editorial Glass Front Texture
+      const cardTex = createCardTexture(wine);
+      const frontGeo = new THREE.PlaneGeometry(cardW, cardH);
+      const frontMat = new THREE.MeshBasicMaterial({
+        map: cardTex,
+        transparent: true
+      });
+      const front = new THREE.Mesh(frontGeo, frontMat);
+      front.position.z = 0.002;
+      root.add(front);
+
+      // Brushed champagne-gold 3D perimeter frame
+      const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xd4af6a,
+        metalness: 0.82,
+        roughness: 0.28,
+        emissive: 0x3b2a10,
+        emissiveIntensity: 0.28
+      });
+      const t = 0.014;
+      const d = 0.028;
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(cardW + t, t, d), goldMat);
+      topBar.position.set(0, cardH / 2, 0.0);
+      const botBar = topBar.clone();
+      botBar.position.y = -cardH / 2;
+      const leftBar = new THREE.Mesh(new THREE.BoxGeometry(t, cardH + t, d), goldMat);
+      leftBar.position.set(-cardW / 2, 0, 0.0);
+      const rightBar = leftBar.clone();
+      rightBar.position.x = cardW / 2;
+      root.add(topBar, botBar, leftBar, rightBar);
+
+      // 3D Taste Profile Stage — centered precisely in the dark recessed box (y ~ 382..942 of 1408)
+      const stageY = 0.008;
+      const stageGroup = new THREE.Group();
+      stageGroup.position.set(0, stageY, 0.028);
+      root.add(stageGroup);
+
+      // Delicate rotating compass accent ring behind the 3D radar
+      const accentRingGeo = new THREE.RingGeometry(0.205, 0.212, 64);
+      const accentRingMat = new THREE.MeshBasicMaterial({
+        color: 0xd4af6a,
+        transparent: true,
+        opacity: 0.34,
+        side: THREE.DoubleSide
+      });
+      const accentRing = new THREE.Mesh(accentRingGeo, accentRingMat);
+      accentRing.position.z = 0.008;
+      stageGroup.add(accentRing);
+
+      // === MODE 1: 3D EXTRUDED RADAR ===
+      const radarGroup = new THREE.Group();
+      const axes = wine.taste_profile;
+      const count = axes.length;
+      const maxR = 0.168;
+      const gridZ = 0.02;
+
+      // 5 concentric pentagonal rings
+      for (let lvl = 1; lvl <= 5; lvl++) {
+        const r = (maxR * lvl) / 5;
+        const pts = [];
+        for (let i = 0; i <= count; i++) {
+          const ang = Math.PI / 2 - (i % count) * ((Math.PI * 2) / count);
+          pts.push(new THREE.Vector3(Math.cos(ang) * r, Math.sin(ang) * r, gridZ));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({
+          color: 0xd4af6a,
+          transparent: true,
+          opacity: lvl === 5 ? 0.72 : 0.24
+        });
+        radarGroup.add(new THREE.Line(geo, mat));
+      }
+
+      // 5 radial spokes
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI / 2 - i * ((Math.PI * 2) / count);
+        const spokeGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0, gridZ),
+          new THREE.Vector3(Math.cos(ang) * maxR, Math.sin(ang) * maxR, gridZ)
+        ]);
+        radarGroup.add(new THREE.Line(spokeGeo, new THREE.LineBasicMaterial({
+          color: 0xd4af6a,
+          transparent: true,
+          opacity: 0.38
+        })));
+      }
+
+      // Extruded 3D Ruby Taste Polygon
+      const polyShape = new THREE.Shape();
+      const polyPts2D = [];
+      for (let i = 0; i < count; i++) {
+        const ang = Math.PI / 2 - i * ((Math.PI * 2) / count);
+        const frac = Math.max(0.16, axes[i].score / axes[i].max);
+        const px = Math.cos(ang) * maxR * frac;
+        const py = Math.sin(ang) * maxR * frac;
+        polyPts2D.push({ px, py, ang, frac, axis: axes[i] });
+        if (i === 0) polyShape.moveTo(px, py);
+        else polyShape.lineTo(px, py);
+      }
+      polyShape.closePath();
+
+      const extrudeDepth = 0.068;
+      const bevelThick = 0.012;
+      const polyGeo = new THREE.ExtrudeGeometry(polyShape, {
+        depth: extrudeDepth,
+        bevelEnabled: true,
+        bevelSegments: 3,
+        steps: 1,
+        bevelSize: 0.008,
+        bevelThickness: bevelThick
+      });
+
+      const rubyMat = new THREE.MeshPhysicalMaterial({
+        color: 0xb11e42,
+        emissive: 0x5c0c22,
+        emissiveIntensity: 0.55,
+        metalness: 0.15,
+        roughness: 0.18,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.1,
+        transparent: true,
+        opacity: 0.88
+      });
+      const polyMesh = new THREE.Mesh(polyGeo, rubyMat);
+      polyMesh.position.z = gridZ + bevelThick + 0.004;
+      radarGroup.add(polyMesh);
+
+      // Gold perimeter outline sitting on top face of extruded polygon
+      const topZ = gridZ + bevelThick * 2 + extrudeDepth + 0.008;
+      const outlinePts = polyPts2D.map(p => new THREE.Vector3(p.px, p.py, topZ));
+      outlinePts.push(outlinePts[0].clone());
+      radarGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(outlinePts),
+        new THREE.LineBasicMaterial({ color: 0xf4d58f })
+      ));
+
+      // Glowing vertex pins whose Z height reflects each score + crisp Ukrainian sprite labels
+      const pinGeo = new THREE.CylinderGeometry(0.007, 0.009, 1, 14);
+      pinGeo.rotateX(Math.PI / 2);
+      const nodeGeo = new THREE.SphereGeometry(0.017, 18, 18);
+
+      polyPts2D.forEach((p, idx) => {
+        const pinLen = 0.05 + p.frac * 0.135;
+        const pin = new THREE.Mesh(pinGeo, goldMat);
+        pin.scale.set(1, 1, pinLen);
+        pin.position.set(p.px, p.py, gridZ + pinLen / 2);
+        radarGroup.add(pin);
+
+        const node = new THREE.Mesh(nodeGeo, new THREE.MeshStandardMaterial({
+          color: 0xf7d794,
+          emissive: 0xc28a2e,
+          emissiveIntensity: 0.45,
+          metalness: 0.85,
+          roughness: 0.2
+        }));
+        node.position.set(p.px, p.py, gridZ + pinLen);
+        radarGroup.add(node);
+
+        // Position labels tightly inside the dark recessed stage (zero overlap with header/aromas)
+        const labelR = idx === 0 ? maxR + 0.056 : (idx === 1 || idx === 4 ? maxR + 0.115 : maxR + 0.068);
+        const lx = Math.cos(p.ang) * labelR;
+        const ly = Math.sin(p.ang) * labelR + (idx === 0 ? -0.006 : (idx === 2 || idx === 3 ? 0.008 : 0));
+        const label = createLabelSprite(p.axis.short_label, `${p.axis.score}/${p.axis.max}`, "#f4d58f", 0.19, 0.070);
+        label.position.set(lx, ly, topZ + 0.012);
+        radarGroup.add(label);
+      });
+
+      stageGroup.add(radarGroup);
+
+      // === MODE 2: 3D RUBY CRYSTAL COLUMNS ===
+      const barsGroup = new THREE.Group();
+      barsGroup.visible = false;
+
+      const shelfY = -0.13;
+      const shelfW = 0.72;
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(shelfW, 0.016, 0.14), goldMat);
+      shelf.position.set(0, shelfY, 0.065);
+      barsGroup.add(shelf);
+
+      const maxBarH = 0.285;
+      const spacing = 0.138;
+      axes.forEach((ax, i) => {
+        const bx = (i - (count - 1) / 2) * spacing;
+        const frac = ax.score / ax.max;
+        const bh = Math.max(0.045, maxBarH * frac);
+
+        const colGeo = new THREE.BoxGeometry(0.074, bh, 0.082);
+        const colMesh = new THREE.Mesh(colGeo, rubyMat);
+        colMesh.position.set(bx, shelfY + 0.008 + bh / 2, 0.068);
+        barsGroup.add(colMesh);
+
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.012, 0.09), goldMat);
+        cap.position.set(bx, shelfY + 0.008 + bh + 0.006, 0.068);
+        barsGroup.add(cap);
+
+        const valSprite = createLabelSprite(`${ax.score}/5`, "", "#f4d58f", 0.125, 0.056);
+        valSprite.position.set(bx, shelfY + 0.054 + bh, 0.115);
+        barsGroup.add(valSprite);
+
+        const nameSprite = createLabelSprite(ax.short_label, "", "#d4af6a", 0.132, 0.052);
+        nameSprite.position.set(bx, shelfY - 0.058, 0.11);
+        barsGroup.add(nameSprite);
+      });
+
+      stageGroup.add(barsGroup);
+
+      return {
+        root,
+        stageGroup,
+        accentRing,
+        radarGroup,
+        barsGroup,
+        setMode(mode) {
+          const showBars = mode === "bars";
+          radarGroup.visible = !showBars;
+          barsGroup.visible = showBars;
+          accentRing.visible = !showBars;
+        }
+      };
+    }
+
+    async function runDemoMode(wine) {
+      demoCaptionEl.style.display = "block";
+      statusTextEl.textContent = "3D Прев'ю (макет бірки + голограма)";
+      statusDotEl.classList.add("active");
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 50);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      stageEl.appendChild(renderer.domElement);
+
+      // Studio lighting tailored for ruby + brushed gold
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const keyLight = new THREE.DirectionalLight(0xfff0d8, 1.55);
+      keyLight.position.set(2.4, 3.0, 4.2);
+      scene.add(keyLight);
+      const rimLight = new THREE.DirectionalLight(0xd4af6a, 0.9);
+      rimLight.position.set(-2.6, 1.5, 2.0);
+      scene.add(rimLight);
+      const rubyFill = new THREE.PointLight(0xb82248, 1.1, 8);
+      rubyFill.position.set(0.8, -0.4, 1.6);
+      scene.add(rubyFill);
+
+      // Physical neck-tag card (left)
+      const texLoader = new THREE.TextureLoader();
+      const markerTex = await new Promise((resolve, reject) => {
+        texLoader.load("./marker.png", resolve, undefined, reject);
+      });
+      markerTex.colorSpace = THREE.SRGBColorSpace;
+      markerTex.anisotropy = 8;
+
+      const markerGroup = new THREE.Group();
+      const mW = 1.02;
+      const mH = 1.02 * (1400 / 1024);
+      const tagSlab = new THREE.Mesh(
+        new THREE.BoxGeometry(mW, mH, 0.018),
+        new THREE.MeshStandardMaterial({ color: 0x160f12, metalness: 0.25, roughness: 0.65 })
+      );
+      tagSlab.position.z = -0.009;
+      markerGroup.add(tagSlab);
+      const tagFront = new THREE.Mesh(
+        new THREE.PlaneGeometry(mW, mH),
+        new THREE.MeshBasicMaterial({ map: markerTex })
+      );
+      tagFront.position.z = 0.001;
+      markerGroup.add(tagFront);
+
+      // Small printed-tag back face so rotation looks clean
+      const tagBack = new THREE.Mesh(
+        new THREE.PlaneGeometry(mW, mH),
+        new THREE.MeshStandardMaterial({ color: 0x1a1115, roughness: 0.85 })
+      );
+      tagBack.rotation.y = Math.PI;
+      tagBack.position.z = -0.019;
+      markerGroup.add(tagBack);
+
+      markerGroup.position.set(-0.62, 0.04, 0);
+      markerGroup.rotation.y = 0.08;
+      scene.add(markerGroup);
+
+      // Holographic 3D sommelier card (right)
+      const hologram = buildSommelierHologram(wine);
+      hologram.root.position.set(0.62, 0.04, 0.06);
+      hologram.root.rotation.y = -0.10;
+      scene.add(hologram.root);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 1.4;
+      controls.maxDistance = 8.0;
+
+      function fitCamera() {
+        const aspect = window.innerWidth / window.innerHeight;
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        if (aspect < 0.82) {
+          // Portrait mobile: stack cleanly with comfortable breathing room between top & bottom HUD
+          markerGroup.position.set(0, -0.58, 0);
+          markerGroup.rotation.y = 0.0;
+          markerGroup.scale.setScalar(0.56);
+          hologram.root.position.set(0, 0.44, 0.06);
+          hologram.root.rotation.y = 0.0;
+          hologram.root.scale.setScalar(0.76);
+          camera.position.set(0.0, 0.06, 4.35);
+          controls.target.set(0, -0.05, 0);
+        } else {
+          // Desktop / landscape: classic side-by-side hero showcase
+          markerGroup.position.set(-0.62, 0.05, 0);
+          markerGroup.rotation.y = 0.08;
+          markerGroup.scale.setScalar(1.0);
+          hologram.root.position.set(0.62, 0.05, 0.05);
+          hologram.root.rotation.y = -0.09;
+          hologram.root.scale.setScalar(1.0);
+          camera.position.set(0.45, 0.20, 3.25);
+          controls.target.set(0, -0.04, 0);
+        }
+        controls.update();
+      }
+      fitCamera();
+      window.addEventListener("resize", fitCamera);
+
+      let vizMode = "radar";
+      toggleVizBtn.addEventListener("click", () => {
+        vizMode = vizMode === "radar" ? "bars" : "radar";
+        hologram.setMode(vizMode);
+        toggleVizBtn.textContent = vizMode === "radar" ? "3D Стовпчики" : "3D Радар";
+      });
+
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        const baseY = window.innerWidth / window.innerHeight < 0.82 ? 0.44 : 0.05;
+        hologram.root.position.y = baseY + Math.sin(t * 1.4) * 0.016;
+        hologram.accentRing.rotation.z = t * 0.16;
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    async function runLiveArMode(wine) {
+      statusTextEl.textContent = "Запуск AR-камери...";
+
+      if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        overlayTitle.textContent = "Потрібен HTTPS";
+        overlayDesc.innerHTML =
+          "Мобільний браузер блокує камеру на <code>http://</code>. Опублікуйте папку на безкоштовний HTTPS-хостинг (Cloudflare Pages / GitHub Pages) або відкрийте <strong>3D Прев'ю</strong>.";
+        fallbackOverlay.classList.add("visible");
+        return;
+      }
+
+      try {
+        const { MindARThree } = await import("mindar-image-three");
+        const mindarThree = new MindARThree({
+          container: stageEl,
+          imageTargetSrc: "./targets.mind",
+          filterMinCF: 0.0005,
+          filterBeta: 0.002,
+          uiScanning: "no",
+          uiLoading: "no"
+        });
+
+        const { renderer, scene, camera } = mindarThree;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+        const keyLight = new THREE.DirectionalLight(0xfff0d8, 1.5);
+        keyLight.position.set(1.5, 2.2, 3.0);
+        scene.add(keyLight);
+        const rubyFill = new THREE.PointLight(0xb82248, 1.0, 6);
+        rubyFill.position.set(1.1, 0, 1.2);
+        scene.add(rubyFill);
+
+        const anchor = mindarThree.addAnchor(0);
+        const hologram = buildSommelierHologram(wine);
+        // Position floating beside the physical neck-tag (to the right)
+        hologram.root.position.set(1.10, 0, 0.05);
+        hologram.root.scale.setScalar(0.95);
+        anchor.group.add(hologram.root);
+
+        let targetVisible = false;
+        let popProgress = 0;
+
+        anchor.onTargetFound = () => {
+          targetVisible = true;
+          popProgress = 0;
+          statusDotEl.classList.add("active");
+          statusTextEl.textContent = "Бірку знайдено · 3D Профіль";
+        };
+        anchor.onTargetLost = () => {
+          targetVisible = false;
+          statusDotEl.classList.remove("active");
+          statusTextEl.textContent = "Наведіть камеру на бірку";
+        };
+
+        let vizMode = "radar";
+        toggleVizBtn.addEventListener("click", () => {
+          vizMode = vizMode === "radar" ? "bars" : "radar";
+          hologram.setMode(vizMode);
+          toggleVizBtn.textContent = vizMode === "radar" ? "3D Стовпчики" : "3D Радар";
+        });
+
+        await mindarThree.start();
+        statusTextEl.textContent = "Наведіть камеру на бірку";
+
+        const clock = new THREE.Clock();
+        renderer.setAnimationLoop(() => {
+          const dt = Math.min(clock.getDelta(), 0.05);
+          const t = clock.elapsedTime;
+          if (targetVisible && popProgress < 1) {
+            popProgress = Math.min(1, popProgress + dt * 3.8);
+            const ease = 1 - Math.pow(1 - popProgress, 3);
+            hologram.root.scale.setScalar(0.7 + 0.25 * ease);
+          }
+          hologram.root.position.y = Math.sin(t * 1.6) * 0.015;
+          hologram.accentRing.rotation.z = t * 0.18;
+          renderer.render(scene, camera);
+        });
+      } catch (err) {
+        console.error("AR init failed:", err);
+        overlayTitle.textContent = "Камеру не запущено";
+        overlayDesc.innerHTML =
+          `Не вдалося увімкнути WebAR-камеру (${String(err?.message || err)}). ` +
+          `Перевірте дозвіл на камеру або перейдіть у <strong>3D Прев'ю</strong>.`;
+        fallbackOverlay.classList.add("visible");
+      }
+    }
+
+    (async () => {
+      const wine = await loadWineConfig();
+      buyCtaEl.href = wine.product_url;
+      buyCtaEl.textContent = `Купити на ${wine.domain_label} — ${wine.price_uah} ₴ ↗`;
+      if (isDemo) {
+        await runDemoMode(wine);
+      } else {
+        await runLiveArMode(wine);
+      }
+    })();
+  </script>
+</body>
+</html>
